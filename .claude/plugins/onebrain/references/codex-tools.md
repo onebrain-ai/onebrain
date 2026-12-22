@@ -36,7 +36,7 @@ Hook metadata (session token, executable path) does not include the vault
 identity. Unless the identity itself was delivered, read it before the first
 substantive reply: resolve the agent folder from `onebrain.yml` (then legacy
 `vault.yml`, then the `05-agent` default), then read its `MEMORY.md`. If hook
-metadata is absent, also use the Codex fallback in `references/session-identity.md`,
+metadata is absent, also use the Codex fallback in `.claude/plugins/onebrain/references/session-identity.md`,
 keep checkpoint/wrapup writes disabled, and say so once. Retain an injected
 executable and session token exactly as given.
 

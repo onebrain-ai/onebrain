@@ -54,7 +54,7 @@ Use skill mode for OneBrain workflows. Use command mode for CLI maintenance and 
 
 ## Presets
 
-New users and fresh vaults can install a maintenance preset in one decision. Three opinionated tier bundles plus a custom escape hatch are defined in `_shared/schedule-presets.md`:
+New users and fresh vaults can install a maintenance preset in one decision. Three opinionated tier bundles plus a custom escape hatch are defined in `.claude/plugins/onebrain/skills/_shared/schedule-presets.md`:
 
 - **Minimal** — `/daily` 09:00 (1 entry)
 - **Essentials (Recommended)** — `/daily` 09:00 + `/weekly` Friday 17:00 + `/recap` Sunday 12:00 (3 entries)

@@ -1,6 +1,6 @@
 ---
 name: wrapup
-description: "Wrap up and save the current session summary to the session log. Use at end of session when the user says 'bye', 'wrap up', 'save session', or an end-of-session signal is detected. /wrapup writes to 07-logs/ only. Do NOT use for: promoting insights to memory/ (use recap), synthesizing a topic across sessions (use distill), or teaching a single preference (use learn)."
+description: "Wrap up and save the current session summary to the session log. Use only when the user explicitly runs /wrapup or asks to wrap up or save the session. A plain goodbye is handled by Auto Session Summary. /wrapup writes to 07-logs/ only. Do NOT use for: promoting insights to memory/ (use recap), synthesizing a topic across sessions (use distill), or teaching a single preference (use learn)."
 schedulable: false
 ---
 
@@ -186,8 +186,8 @@ Step (e) writes it; this step reads it. The marker locates the log; the list is 
 > numbering. So once step (g) empties a `{date}-{token}` group, a session that resumes **on the same day**
 > starts again at `01`. A numeric boundary of `through-10` would then read the fresh `01`–`03` as
 > `NN ≤ 10`, call them preserved, and delete them unread — the exact failure this step exists to prevent,
-> re-entered through the renumbering the step itself causes. (Observed 2026-07-21 in this vault: token
-> `4e57aeee` reached checkpoint `09`; /wrapup deleted the group, and the very next Stop hook reported
+> re-entered through the renumbering the step itself causes. (Observed in practice: a session
+> reached checkpoint `09`; /wrapup deleted the group, and the very next Stop hook reported
 > `01 since start` — the CLI emits "since start" only when its directory scan finds nothing.) A filename is
 > no safer: the reused name collides *exactly*. Only the content identifies the file.
 

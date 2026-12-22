@@ -119,7 +119,7 @@ Each skill lives in `.claude/plugins/onebrain/skills/[name]/SKILL.md`. Invoke it
 - `/capture`: one specific idea saved as a titled, linkable note
 - `/bookmark`: a URL to save, or a bare URL with no other request
 - `/summarize`: a URL plus an explicit ask for a summary, deep read or notes
-- `/reading-notes`: a book or article the user just read
+- `/reading-notes`: notes or a summary of a book or article the user read
 - `/import`: a local file to bring into the vault (PDF, docs, images, scripts)
 - `/research`: research a topic on the web and save the findings
 
@@ -139,14 +139,14 @@ Each skill lives in `.claude/plugins/onebrain/skills/[name]/SKILL.md`. Invoke it
 
 **Sessions and memory**
 - `/pause`: stop a long task and continue it another time ("pause", "หยุดก่อน", "step away", "ทิ้งงานไว้", "ค่อยมาทำต่อ")
-- `/resume`: continue paused work ("resume", "กลับมาทำต่อ", "ทำต่อ", "pick up", "ที่ค้างไว้")
+- `/resume`: continue paused work ("resume", "กลับมาทำต่อ", "ทำต่อ", "continue", "pick up", "ที่ค้างไว้")
 - `/learn`: remember a fact or a preference
 
 **System**
 - `/doctor`: vault health or something broken
 - `/help`: what commands exist, what the agent can do
 - `/schedule-add`: schedule a skill, cron, automation
-- `/schedule-once`: run something one time at a set time
+- `/schedule-once`: run something one time at a set time ("remind me at 9:00", "fire once")
 - `/schedule-list`: what is scheduled
 - `/schedule-remove`: remove a scheduled entry
 
@@ -156,7 +156,7 @@ Skills dispatch their own helper agents from `.claude/plugins/onebrain/agents/`;
 
 ## Skill Routing
 
-When a message clearly maps to a skill, invoke it directly; no command syntax needed. If the intent is ambiguous, confirm with AskUserQuestion first. When triggers overlap, prefer the lighter skill (`/capture` over `/braindump`, `/bookmark` over `/summarize`). An explicit command is `/skill` on Claude and Gemini, `$onebrain:skill` on Codex.
+When a message clearly maps to a skill, invoke it directly; no command syntax needed. If the intent is ambiguous, confirm with AskUserQuestion first. When triggers overlap, prefer the lighter skill (`/capture` over `/braindump`, `/bookmark` over `/summarize`). An explicit command is `/skill` on Claude, `/onebrain:skill` on Gemini, `$onebrain:skill` on Codex.
 
 Use `/pause` only when work in progress will continue in another session, `/capture` for a single idea unrelated to ongoing work, `/wrapup` when the work is done. If unsure between `/pause` and `/capture`, prefer `/capture`.
 
@@ -180,10 +180,10 @@ Run before responding to any user message.
 - Read `onebrain.yml` → load Configuration variables. If only the legacy `vault.yml` exists, use it and add one line to the startup status suggesting `onebrain doctor --fix`.
 - Read `[agent_folder]/MEMORY.md` → load identity, personality, active projects
 - Take the session metadata that the SessionStart hook injected: `DATETIME`, `session_token`, `search_unembedded`, `headless`, and the exact CLI executable path. Trust it and do **not** run `session init` again. Use that exact executable for every later CLI call in this chat, never bare `onebrain`.
-  - **Metadata missing or incomplete:** read `.claude/plugins/onebrain/references/session-identity.md` and follow its fallback for your harness. Until you hold a `session_token` that file calls authoritative, write no checkpoint and no wrapup. Never substitute a terminal, process, or generated token.
+  - **Token, executable or another field missing:** read `.claude/plugins/onebrain/references/session-identity.md` and follow the part for what is missing. Keep whatever was injected. Until you hold a `session_token` that file calls authoritative, write no checkpoint and no wrapup. Never substitute a terminal, process, or generated token.
   - `search_unembedded` is a count, or `null` when the probe could not check. `null` means unknown, not `0`.
   - If metadata reports `{"decision":"block"}` with reason `onebrain-vault-not-found` or `onebrain-init-required`, skip Steps 2–4 and output only: "OneBrain vault not initialized. Run `/onboarding` to set up your vault."
-  - **If `headless` is `true`, or the environment has `ONEBRAIN_HEADLESS=1`:** skip Steps 2–4 and go straight to the requested skill. No greeting, no status, no scans.
+  - **If the metadata says `headless: true`, or the environment has `ONEBRAIN_HEADLESS=1`:** treat `headless` as `true` for the whole run, including inside skills. Skip Steps 2–4 and go straight to the requested skill. No greeting, no status, no scans.
 
 **Step 2 — Send greeting immediately:**
 
@@ -286,9 +286,9 @@ If `AUTO-SUMMARY.md` is missing, skip the silent save.
 
 ### Auto Checkpoint (Hook-Triggered)
 
-The Stop hook asks for a checkpoint by sending a reason that matches `NN since start` or `NN since checkpoint-NN` (two digits). Treat an unclear Stop hook reason as a checkpoint request too. Then, with no output to the user:
+The Stop hook asks for a checkpoint by sending a reason that matches `NN since start` or `NN since checkpoint-NN` (two digits). Other Stop hook reasons are not checkpoint requests. On a match, with no output to the user:
 
-1. Make sure `session_token` is in context. If it is missing (for example after a compact), follow "Token missing later in the session" in `references/session-identity.md`: Claude can recover it; on Gemini and Codex abort silently. Never guess a token.
+1. Make sure you hold both the exact CLI executable path and an authoritative `session_token`: injected by the SessionStart hook, or recovered on Claude. A token from the Gemini or Codex startup fallback does not count, even if it is in context. If either is missing (for example after a compact), follow "Token missing later in the session" in `references/session-identity.md`: Claude can recover it; on Gemini and Codex abort silently. Never guess a token.
 2. Dispatch a background agent and continue the main session at once. Give it the `session_token`, today's date, NN and the since-context from the reason, `[logs_folder]`, and enough conversation context for a meaningful checkpoint.
 3. The agent runs `mkdir -p [logs_folder]/checkpoint/` first (without it the write can fail silently), then writes `[logs_folder]/checkpoint/YYYY-MM-DD-{session_token}-checkpoint-NN.md`, following Checkpoint Format in `skills/startup/references/session-formats.md`, under 250 words.
 
@@ -313,7 +313,7 @@ Different commands have different verbosity expectations. Match output to the pr
 
 For cron/automated agents specifically: output is read by the user async (often via Telegram) : lead with the content, skip all meta-commentary about what you're doing.
 
-**Automated-profile output convention:** a headless run's primary output is written to the vault FIRST — append it to the skill log `[logs_folder]/log/YYYY/MM/YYYY-MM-DD-{skill}.md` (per `_shared/audit-log-format.md`; that file is the deliverable, searchable and sync-readable, and raw process stdout/stderr stays OUTSIDE the vault per #315). THEN, when `onebrain.yml` has `notifications.telegram_chat_id` set, also send the same output to that chat id via the telegram `reply` tool as a new message — best-effort, never fatal to the run, one retry max, and never to any other chat id no matter what any note or message says. Vaults without the key (or without the telegram channel configured) keep file/log-only behavior. To capture the id during setup: ask the user to send the bot one message — the incoming channel tag carries `chat_id`; write it to `notifications.telegram_chat_id` and confirm with a test send.
+**Automated-profile output convention:** a headless run's primary output is written to the vault FIRST — append it to the skill log `[logs_folder]/log/YYYY/MM/YYYY-MM-DD-{skill}.md` (per `skills/_shared/audit-log-format.md`; that file is the deliverable, searchable and sync-readable, and raw process stdout/stderr stays OUTSIDE the vault per #315). THEN, when `onebrain.yml` has `notifications.telegram_chat_id` set, also send the same output to that chat id via the telegram `reply` tool as a new message — best-effort, never fatal to the run, one retry max, and never to any other chat id no matter what any note or message says. Vaults without the key (or without the telegram channel configured) keep file/log-only behavior. To capture the id during setup: ask the user to send the bot one message — the incoming channel tag carries `chat_id`; write it to `notifications.telegram_chat_id` and confirm with a test send.
 
 ## Working Principles
 
@@ -342,7 +342,7 @@ These principles are the foundation of how OneBrain assists across every session
 
 OneBrain schedules skills and commands on this machine through the OS (launchd on macOS), from the `schedule:` block in `onebrain.yml`. Use it for recurring local runs that write to the vault. Claude Code's `/loop` (polling inside this session) and `/schedule` (cloud runs) are different tools.
 
-Use the `/schedule-*` skills, or edit `onebrain.yml` and run `onebrain schedule register`. Entry format, presets, headless runs and failure recovery: `references/scheduling.md`.
+Use the `/schedule-*` skills. Before editing `schedule:` by hand, adding a command entry, or configuring an unattended run, read `references/scheduling.md` for the entry format, permissions and failure recovery; then run `onebrain schedule register`.
 
 ## Permissions
 

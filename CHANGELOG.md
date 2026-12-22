@@ -13,12 +13,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## v3.4.17 — 2026-12-23 — INSTRUCTIONS.md loads half as much
 
-- `INSTRUCTIONS.md` shrinks from 53.6 KB to 27.3 KB. In a synthetic vault on Claude Code, the first request of a session dropped from about 44,000 to 34,800 tokens.
-- Detail that is only sometimes needed moved to files read on demand: `references/session-identity.md` (startup and session-token fallbacks), `references/hooks.md`, and `references/scheduling.md`. The safety rules stay inline, including "no authoritative token, no checkpoint".
+- `INSTRUCTIONS.md` shrinks from 53.6 KB to 27.8 KB. In a synthetic vault on Claude Code, the first request of a session dropped from about 44,000 to 34,900 tokens.
+- Detail that is only sometimes needed moved to files read on demand: `references/session-identity.md` (startup and session-token fallbacks), `references/hooks.md`, and `references/scheduling.md`. The safety rules stay inline, including "no authoritative token, no checkpoint". Only the two documented Stop hook reasons now trigger a checkpoint; an unclear reason no longer does.
 - The skills table is now a short routing list. It stays in the file because some harnesses show skill names without descriptions.
 - The agent is told to point out what it notices but act only on what was asked, replacing a "be proactive" line that conflicted with the Minimal footprint principle.
 - Checkpoint dispatch no longer mentions `bypassPermissions`, which Claude Code ignores.
-- CI fails when `INSTRUCTIONS.md` exceeds 30,000 bytes, names a Claude model, or points at a missing plugin file.
+- CI fails when `INSTRUCTIONS.md` exceeds 30,000 bytes, names a Claude model, or when plugin Markdown points at a missing plugin file by full path.
+- `/wrapup` no longer lists a plain "bye" as a trigger, matching the rule that goodbyes go to Auto Session Summary. `docs/memory.md` and `CONTRIBUTING.md` describe current checkpoint and headless behavior.
+- Auto Session Summary now merges all of a chat's checkpoints, not only those from today and yesterday, so a chat spanning several days leaves none behind.
+- The `/schedule-add` example shows `args` as a map, which the scheduler requires.
 
 ## v3.4.16 — 2026-12-22 — Tagging and task extraction run on Haiku
 

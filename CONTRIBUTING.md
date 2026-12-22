@@ -38,7 +38,7 @@ The plugin track ships TWO sibling trees — one per harness — both versioned 
 │       └── scripts/                     Predefined shell scripts called inline by the skill
 └── agents/
     ├── knowledge-linker.md              Knowledge graph agent (used by /connect)
-    ├── link-suggester.md                Auto-add wikilinks after note creation (used by /learn)
+    ├── link-suggester.md                Auto-add wikilinks after note creation (no skill dispatches it yet)
     ├── tag-suggester.md                 Auto-add tags from vault vocabulary (used by /capture, /reading-notes)
     ├── inbox-classifier.md              Pre-classify inbox notes for /consolidate
     └── task-extractor.md                Extract action items from braindumps (used by /braindump)
@@ -160,7 +160,7 @@ schedulable: false
 
 ### Headless context
 
-Scheduled skills run via `claude --vault {VAULT} --skill {SKILL} --headless`. The session has:
+Scheduled skills run via `onebrain skill run --vault {VAULT} --skill {SKILL} --harness {HARNESS}`. The session has:
 
 - Full MEMORY.md, onebrain.yml, MEMORY-INDEX.md (SessionStart hook fires)
 - Tool access per `settings.json` `permissions.allow`
@@ -173,7 +173,7 @@ Design scheduled skills to be self-contained: read state, produce output, write 
 
 Scheduled output writes to `[logs_folder]/scheduler/YYYY/MM/YYYY-MM-DD-{skill}.md`. Multi-run/day: append a `## HH:MM (scheduled|manual)` section to the same file.
 
-Errors write to `[logs_folder]/scheduler/YYYY/MM/YYYY-MM-DD-{skill}.err.md` (only created on failure). 3 consecutive `.err.md` without a success in between → schedule auto-paused; resume via `onebrain schedule register --resume <skill>`.
+Errors write to `[logs_folder]/scheduler/YYYY/MM/YYYY-MM-DD-{skill}.err.md` (only created on failure). 3 consecutive `.err.md` without a success in between → `/doctor` flags the schedule as CRITICAL. Automatic pausing is not implemented.
 
 ### One-shot vs recurring
 

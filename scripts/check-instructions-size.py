@@ -2,8 +2,10 @@
 """CI: keep INSTRUCTIONS.md small and model-neutral.
 
 It is loaded in every session on every harness, so growth is paid for on each
-one. Also checks that the plugin files it points at exist. Pure stdlib.
+one. Also checks that the plugin files it points at exist, and that every full
+`.claude/plugins/onebrain/...md` path in the plugin's Markdown does. Pure stdlib.
 """
+import glob
 import os
 import re
 import sys
@@ -11,7 +13,18 @@ import sys
 ROOT = ".claude/plugins/onebrain/"
 MAX_BYTES = 30_000
 MODEL_NAME = re.compile(r"\b(opus|sonnet|haiku|fable)\b", re.IGNORECASE)
-POINTER = re.compile(r"`(?:\.claude/plugins/onebrain/)?((?:references|skills)/[\w./-]+\.md)`")
+POINTER = re.compile(r"`(?:\.claude/plugins/onebrain/)?((?:references|skills|agents)/[\w./-]+\.md)`")
+FULL_PATH = re.compile(r"`\.claude/plugins/onebrain/([\w./-]+\.md)`")
+
+
+def broken_paths():
+    found = []
+    for path in sorted(glob.glob(ROOT + "**/*.md", recursive=True)):
+        with open(path, encoding="utf-8") as fh:
+            for target in sorted(set(FULL_PATH.findall(fh.read()))):
+                if not os.path.isfile(ROOT + target):
+                    found.append(f"{path} points at missing file {target}")
+    return found
 
 
 def problems(data):
@@ -32,7 +45,7 @@ def main():
     path = ROOT + "INSTRUCTIONS.md"
     with open(path, "rb") as fh:
         data = fh.read()
-    found = problems(data)
+    found = problems(data) + broken_paths()
     if found:
         print(f"{path}:")
         for item in found:

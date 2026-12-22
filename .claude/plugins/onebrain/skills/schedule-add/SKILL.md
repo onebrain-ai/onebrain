@@ -158,7 +158,8 @@ Build the new schedule entry:
 - skill: /daily
   cron: "0 9 * * *"
   harness: codex    # omit for Claude; include gemini/codex when selected
-  args: ""          # omit if no args
+  args:             # map of argument names to values; omit if no args
+    topic: this-week
 ```
 
 If overwriting an existing entry (conflict detected in Step 6), replace that entry. Otherwise append.
