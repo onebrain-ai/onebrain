@@ -5,8 +5,8 @@ manifest files carry their required keys. Pure stdlib — no third-party deps.
 A syntax error in plugin.json / marketplace.json / hooks.json / .mcp.json ships
 a broken plugin to users, so this is the cheapest high-value gate we have.
 """
+import hashlib
 import json
-import re
 import subprocess
 import sys
 
@@ -25,11 +25,13 @@ REQUIRED = {
 
 STARTUP_BEGIN = "<!-- onebrain:startup:begin -->"
 STARTUP_END = "<!-- onebrain:startup:end -->"
+# The block is prose a model must follow, so no pattern can tell a harmless edit
+# from one that disables it. Any change fails until this hash is updated, after
+# rerunning docs/codex-startup-verification.md on a real host.
+STARTUP_SHA256 = "9df6c650f9951563a945d4765f60ac4a0163de6dad4b5792e0e2e5e6cede08d9"
 STARTUP_REFERENCES = [
     ".claude/plugins/onebrain/references/codex-tools.md",
     ".claude/plugins/onebrain/INSTRUCTIONS.md",
-    "onebrain.yml",
-    "<agent_folder>/MEMORY.md",
 ]
 
 
@@ -67,10 +69,12 @@ def validate_startup_contract(errors, path="AGENTS.md"):
         errors.append(f"{path}: startup contract must open the file")
 
     block = text[text.index(STARTUP_BEGIN):text.index(STARTUP_END) + len(STARTUP_END)]
-    visible = re.sub(r"<!--.*?-->", "", block, flags=re.S)
-    steps = re.findall(r"^\d+\. (?:Read|Load) `([^`]+)`", visible, flags=re.M)
-    if steps != STARTUP_REFERENCES:
-        errors.append(f"{path}: startup steps must read, in order: {', '.join(STARTUP_REFERENCES)}")
+    digest = hashlib.sha256(block.replace("\r\n", "\n").encode("utf-8")).hexdigest()
+    if digest != STARTUP_SHA256:
+        errors.append(
+            f"{path}: startup contract changed; rerun docs/codex-startup-verification.md, "
+            f"then set STARTUP_SHA256 to {digest}"
+        )
 
 
 def main():

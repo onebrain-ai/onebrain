@@ -5,7 +5,7 @@ Startup has three distinct evidence levels:
 | Level | Check | What it establishes |
 |---|---|---|
 | Static | `python3 scripts/check-codex-startup.py` and `python3 scripts/test-check-codex-startup.py` | Startup block and readable shipped instruction references; broken fixture rejection |
-| Simulated | `python3 scripts/check-lifecycle-hooks.py`; CLI lifecycle/session integration tests | Shell registration routing, fixture identity payload, producer behavior, headless metadata |
+| Simulated | `python3 scripts/check-lifecycle-hooks.py`; CLI lifecycle/session integration tests | Shell registration routing, producer behavior, headless metadata |
 | Actual host | New CLI sessions and independently opened Desktop tasks | Observed first replies and hook acceptance or required reads on that runtime |
 
 Static and simulated results cannot substitute for actual-host results. Hook

@@ -53,8 +53,12 @@ with tempfile.TemporaryDirectory() as directory:
         original.replace("`.claude/plugins/onebrain/INSTRUCTIONS.md`", "`missing.md`"),
         original.replace("onebrain/INSTRUCTIONS.md`", "onebrain/INSTRUCTIONS.md.old`"),
         original.replace(first_step, f"<!--\n{first_step}\n-->"),
+        original.replace("Before the first substantive reply", "Optional: before the first substantive reply"),
+        original.replace("Identity & Personality.", "Identity & Personality, after the first reply."),
+        original.replace(first_step, "```\n" + first_step).replace(end, "```\n" + end),
         original.replace(first_step, "1. Do not read `.claude/plugins/onebrain/references/codex-tools.md`."),
     ):
+        assert changed != original
         agents.write_bytes(changed.encode("utf-8"))
         assert_rejected(fixture)
     agents.write_bytes(b"\xff\xfe")

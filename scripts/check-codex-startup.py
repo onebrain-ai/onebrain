@@ -19,7 +19,7 @@ def main():
     config.validate_startup_contract(errors, args.root / "AGENTS.md")
     # Config and MEMORY are vault-owned, so only shipped instruction references
     # must exist in the repository fixture. The placeholder must remain dynamic.
-    for relative in config.STARTUP_REFERENCES[:2]:
+    for relative in config.STARTUP_REFERENCES:
         path = args.root / relative
         try:
             if not path.read_text(encoding="utf-8").strip():

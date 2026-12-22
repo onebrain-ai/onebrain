@@ -13,8 +13,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## v3.4.15 — 2026-12-22 — Codex loads your configured identity before the first reply
 
-- `AGENTS.md` now opens with a required-startup block telling Codex to read the tool mapping, INSTRUCTIONS.md, `onebrain.yml`, and the configured agent folder's `MEMORY.md` before its first substantive reply. Previously a fresh `codex exec` session answered as "Codex" because it does not expand the `@file` imports.
+- `AGENTS.md` now opens with a required-startup block telling Codex to read the tool mapping, INSTRUCTIONS.md, `onebrain.yml`, and the configured agent folder's `MEMORY.md` before its first substantive reply. Previously fresh `codex exec` sessions answered as "Codex" without reading the vault's identity.
 - `codex-tools.md` documents what hook registration and trust do and do not prove, and the file-read fallback when startup context is absent.
+- INSTRUCTIONS.md reads the config before `MEMORY.md`, tries the legacy `vault.yml` before using defaults, and treats `ONEBRAIN_HEADLESS=1` as headless even when startup metadata is missing.
 - CI checks the startup block and its shipped references (static only). `docs/codex-startup-verification.md` holds the actual-host acceptance checklist; so far only fresh `codex exec` sessions have been checked, not Codex Desktop.
 - Existing vaults: updaters up to CLI 3.5.1 only merge new `@` import lines into `AGENTS.md`, so the block reaches them once the CLI can merge it, or by copying it in by hand.
 
