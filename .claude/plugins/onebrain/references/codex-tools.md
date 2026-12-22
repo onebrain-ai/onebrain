@@ -55,13 +55,13 @@ multi_agent = true
 
 When INSTRUCTIONS or a skill dispatches an agent (inbox-classifier, tag-suggester, etc.):
 
-1. Find the agent prompt in `.claude/plugins/onebrain/agents/[name].md`
+1. Find the agent prompt in `.claude/plugins/onebrain/agents/[name].md`. Some dispatches have no agent file (`/import` workers, checkpoint writers): write the message from the instructions that dispatch them, naming the skill section and reference files the sub-agent must read, and adding the resolved folders, the safety rules and any conversation context it needs
 2. Fill any template variables. The sub-agent starts without this chat's history, so include every input the prompt lists
-3. Run: `spawn_agent(task_name="[agent_name]", fork_turns="none", message="Your task is to perform the following.\n\n<agent-instructions>\n[filled prompt]\n</agent-instructions>\n\nExecute now.")`. `task_name` takes lowercase letters, digits and underscores, e.g. `tag_suggester`
+3. Run: `spawn_agent(task_name="[agent_name]_[NN]", fork_turns="none", message="Your task is to perform the following.\n\n<agent-instructions>\n[filled prompt]\n</agent-instructions>\n\nExecute now.")`. `task_name` takes lowercase letters, digits and underscores, and must be unique in the chat: Codex rejects a name already used. Number them, e.g. `inbox_classifier_01`, `inbox_classifier_02`
 4. If the agent file's frontmatter says `model: haiku`, also pass `reasoning_effort="low"`. `haiku` is a Claude model name: never pass it as `model`, and leave `model` unset so the sub-agent uses the session's model. For other agents, leave `reasoning_effort` unset too
 5. Use `wait_agent` when the result is required. Codex has no `close_agent` step.
 
-Follow the parameters your own `spawn_agent` tool lists: if it has no `fork_turns` or `reasoning_effort`, leave that one out.
+The parameters can differ between Codex models. Follow the ones your own `spawn_agent` tool lists: leave out any it does not have, and start the sub-agent without chat history if it offers a way to.
 
 ## TodoWrite → not needed
 

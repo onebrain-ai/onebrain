@@ -224,6 +224,8 @@ Stagger times across the day to avoid simultaneous launchd job spawns.
 
    Supported colors: `blue`, `green`, `red`, `yellow`, `purple`, `orange`.
 
+   Optional `model`: omit it to use the session's model. Set `model: haiku` only for light agents you have compared with the session model. Codex ignores the model name but runs agents marked exactly `model: haiku` at low reasoning effort (see `references/codex-tools.md`).
+
 3. Write the agent prompt with these sections:
    - **Input** — list every variable the agent receives
    - **Process** — numbered steps; keep it to ≤7 steps
