@@ -89,6 +89,9 @@ For each file in the confirmed set, dispatch one subagent in parallel. Each suba
 - Vault root path
 - Whether `--attach` flag is set
 - Whether the file is inside the inbox folder (cleanup flag)
+- Mode: single-file or batch
+- Resolved folder paths (inbox, resources, attachments)
+- Path of the handler reference file for this file type, and the Handler Safety Rules from this skill
 
 Each subagent runs the appropriate handler section from this skill (see below).
 

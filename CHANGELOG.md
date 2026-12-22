@@ -1,5 +1,5 @@
 ---
-latest_version: 3.4.15
+latest_version: 3.4.16
 released: 2026-12-22
 ---
 
@@ -10,6 +10,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 > **Versioning:** Plugin version is tracked in `plugin.json`. Bump when ANY harness config changes — skills, agents, hooks, INSTRUCTIONS, Gemini settings, slash commands, etc.
 > For CLI binary changes, see the [`onebrain-ai/onebrain-cli`](https://github.com/onebrain-ai/onebrain-cli/blob/main/CHANGELOG.md) repository.
+
+## v3.4.16 — 2026-12-22 — Tagging and task extraction run on Haiku
+
+- The Tag Suggester and Task Extractor agents set `model: haiku`. On 10 notes each, Haiku 5.5 found the same tasks and dates as Opus 5.6 (18/18) and matched the notes' original tags almost as often (13/30 against 14/30), at roughly 1/17 to 1/26 of the API cost. The Inbox Classifier keeps the session model: Haiku and Sonnet both picked the right subfolder less often (4/10 against 7/10).
+- The Task Extractor is now told to keep each task in the language of its source line. This applies on every harness.
+- `/capture`, `/braindump`, `/consolidate`, `/reading-notes` and `/connect` no longer pass `mode: "bypassPermissions"`. Claude Code now ignores that parameter; sub-agents use the session's permission mode.
+- `codex-tools.md` describes the current Codex `spawn_agent` call. The documented `agent_type="worker"` form was rejected in testing with `gpt-5.6-sol` on Codex CLI 0.179 (`missing field task_name`). Sub-agents now get unique names and start without the chat history (`fork_turns="none"`), and the two `model: haiku` agents run at `reasoning_effort="low"` on the session's model. Gemini still runs these agents inline.
+- `/import` passes each worker the mode, resolved folders, handler file and safety rules, which a worker without chat history cannot infer.
 
 ## v3.4.15 — 2026-12-22 — Codex loads your configured identity before the first reply
 

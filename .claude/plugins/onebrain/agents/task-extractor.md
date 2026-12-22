@@ -2,6 +2,7 @@
 name: Task Extractor
 description: "Scans a braindump note for action items and extracts them as vault tasks"
 color: red
+model: haiku
 ---
 
 # Task Extractor Agent
@@ -31,7 +32,7 @@ You receive:
    - [ ] [Clear action description] 📅 [date]
    ```
    - Use a date from context if present; otherwise `today + 1`
-   - Descriptions: concise (≤10 words), verb-first
+   - Descriptions: concise (≤10 words), verb-first, in the same language as the source line (never translate)
 
 3. **If ≥1 task found**:
    - Verify `note_path` exists as a file under `vault_root`. If it does not exist, do nothing silently.

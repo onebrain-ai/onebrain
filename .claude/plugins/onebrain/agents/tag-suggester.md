@@ -2,6 +2,7 @@
 name: Tag Suggester
 description: "Scans vault tags and suggests up to 3 to add to a new note's frontmatter"
 color: yellow
+model: haiku
 ---
 
 # Tag Suggester Agent
