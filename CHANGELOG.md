@@ -15,7 +15,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - `AGENTS.md` now opens with a required-startup block telling Codex to read the tool mapping, INSTRUCTIONS.md, `onebrain.yml`, and the configured agent folder's `MEMORY.md` before its first substantive reply. Previously a fresh `codex exec` session answered as "Codex" because it does not expand the `@file` imports.
 - `codex-tools.md` documents what hook registration and trust do and do not prove, and the file-read fallback when startup context is absent.
-- CI checks the startup block and its shipped references (static only). `codex-startup-verification.md` holds the actual-host acceptance checklist; so far only fresh `codex exec` sessions have been checked, not Codex Desktop.
+- CI checks the startup block and its shipped references (static only). `docs/codex-startup-verification.md` holds the actual-host acceptance checklist; so far only fresh `codex exec` sessions have been checked, not Codex Desktop.
 - Existing vaults: updaters up to CLI 3.5.1 only merge new `@` import lines into `AGENTS.md`, so the block reaches them once the CLI can merge it, or by copying it in by hand.
 
 ## v3.4.14 — 2026-08-29 — /resume --task validates before switching threads

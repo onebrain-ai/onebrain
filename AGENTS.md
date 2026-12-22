@@ -9,7 +9,9 @@ about your name, load the OneBrain startup context:
 3. Read `onebrain.yml` and resolve the configured agent folder.
 4. Load `<agent_folder>/MEMORY.md`, including Identity & Personality.
 
-Use context already delivered by the current session's trusted startup
+Do these in order: the agent folder must be known before reading MEMORY.md.
+They count as the config and memory reads in INSTRUCTIONS.md Step 1; do not
+repeat them. Use context already delivered by the current session's trusted startup
 hook when it supplies the same material. Read anything still missing.
 If `onebrain.yml` is missing, try the legacy `vault.yml`, then use the
 defaults in INSTRUCTIONS.md (`05-agent`). Do not assume `@file` imports

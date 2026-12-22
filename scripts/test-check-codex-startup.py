@@ -22,33 +22,45 @@ def run(root):
     )
 
 
+def assert_rejected(root):
+    result = run(root)
+    detail = result.stdout + result.stderr
+    assert result.returncode == 1, detail
+    assert "checks failed" in result.stdout and "Traceback" not in result.stderr, detail
+
+
 with tempfile.TemporaryDirectory() as directory:
     fixture = Path(directory)
     for relative in ("AGENTS.md", *REFERENCES):
         destination = fixture / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / relative, destination)
-    original = (fixture / "AGENTS.md").read_text()
-    accepted = run(fixture)
-    assert accepted.returncode == 0, accepted.stdout + accepted.stderr
-    assert "static" in accepted.stdout.lower()
-    assert "does not prove" in accepted.stdout.lower()
+    agents = fixture / "AGENTS.md"
+    original = agents.read_text(encoding="utf-8")
+    begin, end = "<!-- onebrain:startup:begin -->", "<!-- onebrain:startup:end -->"
+    for accepted_text in (original, original.replace("\n", "\r\n")):
+        agents.write_bytes(accepted_text.encode("utf-8"))
+        accepted = run(fixture)
+        assert accepted.returncode == 0, accepted.stdout + accepted.stderr
+        assert "does not prove" in accepted.stdout.lower()
+    first_step = "1. Read `.claude/plugins/onebrain/references/codex-tools.md`."
+    assert first_step in original
     for changed in (
-        original.replace("<!-- onebrain:startup:end -->", ""),
-        original + "\n<!-- onebrain:startup:begin -->\n",
+        original.replace(end, ""),
+        original + f"\n{begin}\n",
         "# Heading first\n\n" + original,
         original.replace("<agent_folder>/MEMORY.md", "05-agent/MEMORY.md"),
-        original.replace(".claude/plugins/onebrain/INSTRUCTIONS.md", "missing.md"),
+        original.replace("`.claude/plugins/onebrain/INSTRUCTIONS.md`", "`missing.md`"),
+        original.replace("onebrain/INSTRUCTIONS.md`", "onebrain/INSTRUCTIONS.md.old`"),
+        original.replace(first_step, f"<!--\n{first_step}\n-->"),
+        original.replace(first_step, "1. Do not read `.claude/plugins/onebrain/references/codex-tools.md`."),
     ):
-        (fixture / "AGENTS.md").write_text(changed)
-        rejected = run(fixture)
-        assert rejected.returncode == 1, rejected.stdout + rejected.stderr
-    (fixture / "AGENTS.md").write_bytes(b"\xff\xfe")
-    rejected = run(fixture)
-    assert rejected.returncode == 1 and "Traceback" not in rejected.stderr, rejected.stderr
-    (fixture / "AGENTS.md").write_text(original)
+        agents.write_bytes(changed.encode("utf-8"))
+        assert_rejected(fixture)
+    agents.write_bytes(b"\xff\xfe")
+    assert_rejected(fixture)
+    agents.write_bytes(original.encode("utf-8"))
     (fixture / REFERENCES[0]).unlink()
-    rejected = run(fixture)
-    assert rejected.returncode == 1, rejected.stdout + rejected.stderr
+    assert_rejected(fixture)
 
 print("static startup checker fixtures ok (no host or model execution)")

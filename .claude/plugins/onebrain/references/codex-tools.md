@@ -32,12 +32,17 @@ For headless Codex runs, `onebrain skill run --harness codex` launches
 that environment flag nor a direct `codex exec` invocation proves that native
 hooks supplied context; delivery still depends on the active host.
 
-If startup context is absent, follow the required-startup block in `AGENTS.md`
-before the first substantive reply: read `onebrain.yml`, resolve the agent
-folder, and read its `MEMORY.md`. Brief operational progress updates may precede
-those reads. Report missing authoritative hook metadata once, retain the exact
-injected executable and session token when present, and leave checkpoint/wrapup
-writes disabled without that token.
+Hook metadata (session token, executable path) does not include the vault
+identity. Unless the identity itself was delivered, read it before the first
+substantive reply: resolve the agent folder from `onebrain.yml` (then legacy
+`vault.yml`, then the `05-agent` default), then read its `MEMORY.md`. If hook
+metadata is absent, also use the Codex fallback in `INSTRUCTIONS.md` Step 1,
+keep checkpoint/wrapup writes disabled, and say so once. Retain an injected
+executable and session token exactly as given.
+
+A run is headless when the metadata says `headless: true` or the environment has
+`ONEBRAIN_HEADLESS=1`, even if no metadata arrived. Then skip the greeting,
+startup status, and missing-metadata notice, and go straight to the skill.
 
 ## Sub-agent dispatch
 

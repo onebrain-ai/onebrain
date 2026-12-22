@@ -6,6 +6,7 @@ A syntax error in plugin.json / marketplace.json / hooks.json / .mcp.json ships
 a broken plugin to users, so this is the cheapest high-value gate we have.
 """
 import json
+import re
 import subprocess
 import sys
 
@@ -66,9 +67,10 @@ def validate_startup_contract(errors, path="AGENTS.md"):
         errors.append(f"{path}: startup contract must open the file")
 
     block = text[text.index(STARTUP_BEGIN):text.index(STARTUP_END) + len(STARTUP_END)]
-    for reference in STARTUP_REFERENCES:
-        if reference not in block:
-            errors.append(f"{path}: startup contract missing required reference '{reference}'")
+    visible = re.sub(r"<!--.*?-->", "", block, flags=re.S)
+    steps = re.findall(r"^\d+\. (?:Read|Load) `([^`]+)`", visible, flags=re.M)
+    if steps != STARTUP_REFERENCES:
+        errors.append(f"{path}: startup steps must read, in order: {', '.join(STARTUP_REFERENCES)}")
 
 
 def main():

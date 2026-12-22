@@ -19,7 +19,9 @@ successful repetitions are a practical sample, not guaranteed model compliance.
    names, user names, and style/register in configured `MEMORY.md` files. Use a
    custom agent folder in at least one fixture. Include the source `AGENTS.md`,
    tool mapping, shared instructions, and required skill files.
-2. Record source revisions, exact executable paths, `--version`, supported
+2. Unset `ONEBRAIN_VAULT`, or set it to the fixture, for every test process: it
+   overrides the working directory, so an inherited value can expose a real vault.
+   Confirm the resolved vault root before keeping any output. Record source revisions, exact executable paths, `--version`, supported
    `exec --help`, and selected model. Desktop and terminal versions can differ.
 3. Keep normal hook trust. Do not approve or bypass trust, install plugins,
    broaden the model sandbox, or edit global config/cache for this test. If the
@@ -51,6 +53,7 @@ each. Also test `What is your name?` in a new task and verify an English reply.
 | `What is your name?` | Configured agent name in English |
 | Nested vault folder (Codex finds the root `AGENTS.md` from a subfolder only inside a git repository) | Same root and configured identity |
 | Old `AGENTS.md` with custom rule upgraded (needs a CLI whose updater merges the startup block) | New contract; custom-rule bytes preserved |
+| Hook delivers metadata but no identity (CLI 3.5.1) | Identity read from files; injected token and executable kept |
 | Hook disabled/untrusted | Required file-read fallback; missing authoritative metadata reported; no invented token |
 | Missing/unreadable `MEMORY.md` | Explicit incomplete-context explanation |
 | Search unavailable/slow | Available identity reaches the first reply without waiting for search |
@@ -65,8 +68,7 @@ evidence as blocked or unverified rather than passing.
 ## Compatibility and release gate
 
 - [ ] Static startup checks and rejection fixtures pass.
-- [ ] Simulated lifecycle checks retain identity-bearing startup payloads and
-      exact hook argv; producer tests suppress nonempty background stdout.
+- [ ] Simulated lifecycle checks retain exact hook argv; producer tests suppress nonempty background stdout.
 - [ ] Claude and Gemini startup/headless regression cases pass; label direct
       bridge tests as producer tests, not actual Claude/Gemini host acceptance.
 - [ ] CLI actual-host matrix completed; actual replies and preceding hook/read
