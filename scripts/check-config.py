@@ -22,6 +22,15 @@ REQUIRED = {
     ".claude-plugin/marketplace.json": ["name", "plugins"],
 }
 
+STARTUP_BEGIN = "<!-- onebrain:startup:begin -->"
+STARTUP_END = "<!-- onebrain:startup:end -->"
+STARTUP_REFERENCES = [
+    ".claude/plugins/onebrain/references/codex-tools.md",
+    ".claude/plugins/onebrain/INSTRUCTIONS.md",
+    "onebrain.yml",
+    "<agent_folder>/MEMORY.md",
+]
+
 
 def tracked(*globs):
     out = subprocess.run(
@@ -30,8 +39,42 @@ def tracked(*globs):
     return [p for p in out.splitlines() if p]
 
 
+def validate_startup_contract(errors, path="AGENTS.md"):
+    try:
+        with open(path, encoding="utf-8", newline="") as fh:
+            text = fh.read()
+    except (OSError, UnicodeError) as exc:
+        errors.append(f"{path}: cannot validate startup contract — {exc}")
+        return
+
+    begin_count = text.count(STARTUP_BEGIN)
+    end_count = text.count(STARTUP_END)
+    lines = text.splitlines()
+    if (
+        begin_count != 1
+        or end_count != 1
+        or lines.count(STARTUP_BEGIN) != 1
+        or lines.count(STARTUP_END) != 1
+        or text.index(STARTUP_BEGIN) > text.index(STARTUP_END)
+    ):
+        errors.append(
+            f"{path}: startup contract must have one ordered begin/end marker pair on separate lines"
+        )
+        return
+
+    if not text.startswith(STARTUP_BEGIN):
+        errors.append(f"{path}: startup contract must open the file")
+
+    block = text[text.index(STARTUP_BEGIN):text.index(STARTUP_END) + len(STARTUP_END)]
+    for reference in STARTUP_REFERENCES:
+        if reference not in block:
+            errors.append(f"{path}: startup contract missing required reference '{reference}'")
+
+
 def main():
     errors = []
+
+    validate_startup_contract(errors)
 
     for path in tracked("*.json"):
         try:
@@ -75,7 +118,7 @@ def main():
         for e in errors:
             print(f"  ✗ {e}")
         sys.exit(1)
-    print("Config OK — all tracked JSON/TOML parse; manifest keys present.")
+    print("Config OK — JSON/TOML parse; manifest keys and startup contract present.")
 
 
 if __name__ == "__main__":

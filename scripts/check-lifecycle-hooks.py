@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate unified OneBrain lifecycle registrations across all harnesses."""
+"""Static registrations and simulated hook tests; not actual host delivery."""
 
 from __future__ import annotations
 
@@ -149,7 +149,7 @@ event = payload.get("hook_event_name")
 if event == "SessionStart":
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "SessionStart",
-        "additionalContext": f"session={payload.get('session_id')}",
+        "additionalContext": f"session={payload.get('session_id')}\\nOneBrain vault context\\n**Agent:** Fixture Orchid\\n**User:** Fixture Reader",
     }}))
 elif event == "Stop" or event == "AfterAgent":
     print(json.dumps({"decision": "block", "reason": "checkpoint due"}))
@@ -197,7 +197,9 @@ else:
         codex_manifest["hooks"]["SessionStart"][0]["hooks"][0]["command"],
         full_payload,
     )
-    assert json.loads(session_start.stdout)["hookSpecificOutput"]["additionalContext"] == "session=lifecycle-session"
+    startup_context = json.loads(session_start.stdout)["hookSpecificOutput"]["additionalContext"]
+    assert "session=lifecycle-session" in startup_context
+    assert "**Agent:** Fixture Orchid" in startup_context, "simulated startup must carry configured identity"
 
     tool_payload = {**full_payload, "hook_event_name": "PostToolUse"}
     tool = run(codex_manifest["hooks"]["PostToolUse"][0]["hooks"][0]["command"], tool_payload)
@@ -246,7 +248,7 @@ else:
                 payload["source"] = source
             output = run(command["command"], payload)
             if event == "SessionStart":
-                assert "hookSpecificOutput" in json.loads(output.stdout)
+                assert "**Agent:** Fixture Orchid" in json.loads(output.stdout)["hookSpecificOutput"]["additionalContext"]
             elif event == "AfterAgent":
                 assert json.loads(output.stdout)["decision"] == "block"
             else:
@@ -319,4 +321,4 @@ else:
         "AfterAgent",
     ]
 
-print("lifecycle hooks ok")
+print("lifecycle hooks ok — static registrations and simulated shell fixtures only; host delivery unverified")

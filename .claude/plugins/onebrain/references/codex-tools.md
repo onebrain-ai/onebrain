@@ -14,6 +14,31 @@ Skills and INSTRUCTIONS.md use Claude Code tool names. When you encounter these,
 | `mcp__plugin_onebrain_search__*` | Use the matching search MCP tools when they appear in the capability/tool list; otherwise use the documented native fallback |
 | `/skill` in shared docs | Invoke as `$onebrain:skill` on Codex; keep `/skill` on Claude/Gemini |
 
+## Startup delivery and diagnosis
+
+Codex Desktop and the interactive Codex CLI load native plugin hooks through
+their own host configuration and trust interface. A local plugin manifest,
+SessionStart registration, or stored trust entry proves configuration only;
+it does not prove that this chat received context. Use the active host's plugin
+inspector and hook/trust UI when available. Check that host's help first: the
+Desktop runtime and terminal CLI may be different versions, and their supported
+inspection surfaces may differ. Changed hooks may require renewed trust and a
+new task before they run. Diagnosis does not approve hooks or repair global
+marketplace configuration.
+
+For headless Codex runs, `onebrain skill run --harness codex` launches
+`codex exec` with `ONEBRAIN_HEADLESS=1`. When SessionStart metadata is delivered,
+`headless: true` suppresses the greeting and optional startup scans. Neither
+that environment flag nor a direct `codex exec` invocation proves that native
+hooks supplied context; delivery still depends on the active host.
+
+If startup context is absent, follow the required-startup block in `AGENTS.md`
+before the first substantive reply: read `onebrain.yml`, resolve the agent
+folder, and read its `MEMORY.md`. Brief operational progress updates may precede
+those reads. Report missing authoritative hook metadata once, retain the exact
+injected executable and session token when present, and leave checkpoint/wrapup
+writes disabled without that token.
+
 ## Sub-agent dispatch
 
 Enable multi-agent support in `~/.codex/config.toml`:
