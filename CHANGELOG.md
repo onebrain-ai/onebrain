@@ -16,6 +16,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - The Tag Suggester and Task Extractor agents set `model: haiku`. On 10 notes each, Haiku 5.5 matched Opus 5.6 on tasks found, dates and existing-tag use, at roughly 1/17 to 1/26 of the API cost. The Inbox Classifier keeps the session model: Haiku and Sonnet both picked the right subfolder less often (4/10 against 7/10).
 - The Task Extractor writes each task in the language of its source line instead of sometimes translating it.
 - `/capture`, `/braindump`, `/consolidate`, `/reading-notes` and `/connect` no longer pass `mode: "bypassPermissions"`. Claude Code now ignores that parameter; sub-agents use the session's permission mode.
+- `codex-tools.md` describes the current Codex `spawn_agent` call. The documented `agent_type="worker"` form is rejected by Codex CLI 0.179 (`missing field task_name`). Sub-agents now start without the chat history (`fork_turns="none"`), and the two `model: haiku` agents run at `reasoning_effort="low"` on the session's model. Gemini still runs these agents inline.
 
 ## v3.4.15 — 2026-12-22 — Codex loads your configured identity before the first reply
 

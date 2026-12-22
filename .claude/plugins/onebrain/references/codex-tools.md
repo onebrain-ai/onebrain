@@ -56,9 +56,12 @@ multi_agent = true
 When INSTRUCTIONS or a skill dispatches an agent (inbox-classifier, tag-suggester, etc.):
 
 1. Find the agent prompt in `.claude/plugins/onebrain/agents/[name].md`
-2. Fill any template variables
-3. Run: `spawn_agent(agent_type="worker", message="Your task is to perform the following.\n\n<agent-instructions>\n[filled prompt]\n</agent-instructions>\n\nExecute now.")`
-4. Use `wait_agent` when the result is required. Codex has no `close_agent` step.
+2. Fill any template variables. The sub-agent starts without this chat's history, so include every input the prompt lists
+3. Run: `spawn_agent(task_name="[agent_name]", fork_turns="none", message="Your task is to perform the following.\n\n<agent-instructions>\n[filled prompt]\n</agent-instructions>\n\nExecute now.")`. `task_name` takes lowercase letters, digits and underscores, e.g. `tag_suggester`
+4. If the agent file's frontmatter says `model: haiku`, also pass `reasoning_effort="low"`. `haiku` is a Claude model name: never pass it as `model`, and leave `model` unset so the sub-agent uses the session's model. For other agents, leave `reasoning_effort` unset too
+5. Use `wait_agent` when the result is required. Codex has no `close_agent` step.
+
+Follow the parameters your own `spawn_agent` tool lists: if it has no `fork_turns` or `reasoning_effort`, leave that one out.
 
 ## TodoWrite → not needed
 
