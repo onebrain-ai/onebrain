@@ -33,12 +33,12 @@
 # tool call and feed that reason back to Claude as context. The two
 # protocols already line up, so no `hookSpecificOutput` JSON is needed.
 #
-# See INSTRUCTIONS.md → "Vault-read Ledger Gate (PreToolUse Hook)" for the
+# See references/hooks.md → "Vault-read Ledger Gate (PreToolUse Hook)" for the
 # user-facing explanation, the config key, and all three bypasses.
 
 set -u
 
-# Bypass 2 (see INSTRUCTIONS.md): explicit per-session opt-out, independent
+# Bypass 2 (see references/hooks.md): explicit per-session opt-out, independent
 # of onebrain.yml.
 if [ "${ONEBRAIN_HOOK_BYPASS:-}" = "1" ]; then
   exit 0

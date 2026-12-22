@@ -1,6 +1,6 @@
 ---
-latest_version: 3.4.16
-released: 2026-12-22
+latest_version: 3.4.17
+released: 2026-12-23
 ---
 
 # Changelog
@@ -10,6 +10,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 > **Versioning:** Plugin version is tracked in `plugin.json`. Bump when ANY harness config changes — skills, agents, hooks, INSTRUCTIONS, Gemini settings, slash commands, etc.
 > For CLI binary changes, see the [`onebrain-ai/onebrain-cli`](https://github.com/onebrain-ai/onebrain-cli/blob/main/CHANGELOG.md) repository.
+
+## v3.4.17 — 2026-12-23 — INSTRUCTIONS.md loads half as much
+
+- `INSTRUCTIONS.md` shrinks from 53.6 KB to 27.3 KB. In a synthetic vault on Claude Code, the first request of a session dropped from about 44,000 to 34,800 tokens.
+- Detail that is only sometimes needed moved to files read on demand: `references/session-identity.md` (startup and session-token fallbacks), `references/hooks.md`, and `references/scheduling.md`. The safety rules stay inline, including "no authoritative token, no checkpoint".
+- The skills table is now a short routing list. It stays in the file because some harnesses show skill names without descriptions.
+- The agent is told to point out what it notices but act only on what was asked, replacing a "be proactive" line that conflicted with the Minimal footprint principle.
+- Checkpoint dispatch no longer mentions `bypassPermissions`, which Claude Code ignores.
+- CI fails when `INSTRUCTIONS.md` exceeds 30,000 bytes, names a Claude model, or points at a missing plugin file.
 
 ## v3.4.16 — 2026-12-22 — Tagging and task extraction run on Haiku
 

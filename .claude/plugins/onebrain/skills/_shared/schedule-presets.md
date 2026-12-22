@@ -59,7 +59,7 @@ No preset entries. Drop the user into the regular `/schedule-add` wizard for man
 
 Schedules are staggered across the day so launchd never spawns multiple OneBrain jobs simultaneously.
 
-## Skill mode vs command mode (see INSTRUCTIONS.md for full spec)
+## Skill mode vs command mode (see `references/scheduling.md` for full spec)
 
 | Mode | Use case | Shape |
 |---|---|---|
