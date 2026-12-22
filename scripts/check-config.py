@@ -5,6 +5,7 @@ manifest files carry their required keys. Pure stdlib — no third-party deps.
 A syntax error in plugin.json / marketplace.json / hooks.json / .mcp.json ships
 a broken plugin to users, so this is the cheapest high-value gate we have.
 """
+import hashlib
 import json
 import subprocess
 import sys
@@ -22,6 +23,17 @@ REQUIRED = {
     ".claude-plugin/marketplace.json": ["name", "plugins"],
 }
 
+STARTUP_BEGIN = "<!-- onebrain:startup:begin -->"
+STARTUP_END = "<!-- onebrain:startup:end -->"
+# The block is prose a model must follow, so no pattern can tell a harmless edit
+# from one that disables it. Any change fails until this hash is updated, after
+# rerunning docs/codex-startup-verification.md on a real host.
+STARTUP_SHA256 = "9df6c650f9951563a945d4765f60ac4a0163de6dad4b5792e0e2e5e6cede08d9"
+STARTUP_REFERENCES = [
+    ".claude/plugins/onebrain/references/codex-tools.md",
+    ".claude/plugins/onebrain/INSTRUCTIONS.md",
+]
+
 
 def tracked(*globs):
     out = subprocess.run(
@@ -30,8 +42,45 @@ def tracked(*globs):
     return [p for p in out.splitlines() if p]
 
 
+def validate_startup_contract(errors, path="AGENTS.md"):
+    try:
+        with open(path, encoding="utf-8", newline="") as fh:
+            text = fh.read()
+    except (OSError, UnicodeError) as exc:
+        errors.append(f"{path}: cannot validate startup contract — {exc}")
+        return
+
+    begin_count = text.count(STARTUP_BEGIN)
+    end_count = text.count(STARTUP_END)
+    lines = text.splitlines()
+    if (
+        begin_count != 1
+        or end_count != 1
+        or lines.count(STARTUP_BEGIN) != 1
+        or lines.count(STARTUP_END) != 1
+        or text.index(STARTUP_BEGIN) > text.index(STARTUP_END)
+    ):
+        errors.append(
+            f"{path}: startup contract must have one ordered begin/end marker pair on separate lines"
+        )
+        return
+
+    if not text.startswith(STARTUP_BEGIN):
+        errors.append(f"{path}: startup contract must open the file")
+
+    block = text[text.index(STARTUP_BEGIN):text.index(STARTUP_END) + len(STARTUP_END)]
+    digest = hashlib.sha256(block.replace("\r\n", "\n").encode("utf-8")).hexdigest()
+    if digest != STARTUP_SHA256:
+        errors.append(
+            f"{path}: startup contract changed; rerun docs/codex-startup-verification.md, "
+            f"then set STARTUP_SHA256 to {digest}"
+        )
+
+
 def main():
     errors = []
+
+    validate_startup_contract(errors)
 
     for path in tracked("*.json"):
         try:
@@ -75,7 +124,7 @@ def main():
         for e in errors:
             print(f"  ✗ {e}")
         sys.exit(1)
-    print("Config OK — all tracked JSON/TOML parse; manifest keys present.")
+    print("Config OK — JSON/TOML parse; manifest keys and startup contract present.")
 
 
 if __name__ == "__main__":
