@@ -82,7 +82,7 @@ If any item is a direct update, task, or decision for an active project in MEMOR
 
 ## Step 5: Extract Tasks (background)
 
-After writing, dispatch the **Task Extractor** agent (`agents/task-extractor.md`) as a background sub-agent (`run_in_background: true`, `mode: "bypassPermissions"`), passing `note_path`, `note_content`, `vault_root`, `projects_folder`, `inbox_folder`, and `today` (today's date as YYYY-MM-DD). Proceed to Confirm immediately.
+After writing, dispatch the **Task Extractor** agent (`agents/task-extractor.md`) as a background sub-agent (`run_in_background: true`), passing `note_path`, `note_content`, `vault_root`, `projects_folder`, `inbox_folder`, and `today` (today's date as YYYY-MM-DD). Proceed to Confirm immediately.
 
 ---
 

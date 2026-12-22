@@ -1,5 +1,5 @@
 ---
-latest_version: 3.4.15
+latest_version: 3.4.16
 released: 2026-12-22
 ---
 
@@ -10,6 +10,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 > **Versioning:** Plugin version is tracked in `plugin.json`. Bump when ANY harness config changes — skills, agents, hooks, INSTRUCTIONS, Gemini settings, slash commands, etc.
 > For CLI binary changes, see the [`onebrain-ai/onebrain-cli`](https://github.com/onebrain-ai/onebrain-cli/blob/main/CHANGELOG.md) repository.
+
+## v3.4.16 — 2026-12-22 — Tagging and task extraction run on Haiku
+
+- The Tag Suggester and Task Extractor agents set `model: haiku`. On 10 notes each, Haiku 5.5 matched Opus 5.6 on tasks found, dates and existing-tag use, at roughly 1/17 to 1/26 of the API cost. The Inbox Classifier keeps the session model: Haiku and Sonnet both picked the right subfolder less often (4/10 against 7/10).
+- The Task Extractor writes each task in the language of its source line instead of sometimes translating it.
+- `/capture`, `/braindump`, `/consolidate`, `/reading-notes` and `/connect` no longer pass `mode: "bypassPermissions"`. Claude Code now ignores that parameter; sub-agents use the session's permission mode.
 
 ## v3.4.15 — 2026-12-22 — Codex loads your configured identity before the first reply
 
