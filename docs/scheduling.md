@@ -60,7 +60,7 @@ Three layers (CLI v3.4.20 + plugin v3.4.7):
      telegram_chat_id: "123456789"   # unset = vault log only
    ```
 
-3. **Raw process logs** — stdout/stderr land in the OS state dir (`~/Library/Logs/onebrain` on macOS · journald on Linux · Task Scheduler history on Windows), deliberately **outside** the vault: a cloud-synced vault once made launchd fail every run silently (onebrain-cli #315). Failures also write `[logs_folder]/scheduler/**/*.err.md`, which `/doctor` and session startup surface.
+3. **Raw process logs** — stdout/stderr land in the OS state dir (`~/Library/Logs/onebrain` on macOS · journald on Linux · Task Scheduler history on Windows), deliberately **outside** the vault: a cloud-synced vault once made launchd fail every run silently (onebrain-cli #315). For skills, the CLI also adds a run record with the exit status to the vault skill log, so `/doctor` and session startup can surface failures.
 
 ## Command mode (CLI binaries, hook-style)
 
@@ -95,7 +95,7 @@ CLI flags:
 | `--dry-run` | Print the scheduler artifact(s) without writing |
 | `--remove` | Remove all OneBrain schedules |
 | `--refresh` | Re-emit scheduler artifacts after a vault move |
-| `--resume <skill>` | Resume an auto-paused skill |
+| `--resume <skill>` | Clear a skill's `.paused` marker (automatic pausing is not implemented) |
 | `--status` | Show registered schedules + run history |
 | `--test <skill>` | Manually invoke a scheduled skill once |
 

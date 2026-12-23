@@ -141,7 +141,7 @@ Show a preview in plain text and ask via `AskUserQuestion`:
 {chosen_skill} will run {frequency_description} at {HH:MM}.
 Harness: {chosen_harness}
 Cron: {cron_expression}
-Output → vault (07-logs/scheduler/YYYY/MM/YYYY-MM-DD-{skill-name}.md)
+Output → vault ([logs_folder]/log/YYYY/MM/YYYY-MM-DD-{skill-name}.md)
 Confirm?
 ```
 

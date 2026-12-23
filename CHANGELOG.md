@@ -1,5 +1,5 @@
 ---
-latest_version: 3.4.17
+latest_version: 3.4.18
 released: 2026-12-23
 ---
 
@@ -10,6 +10,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 > **Versioning:** Plugin version is tracked in `plugin.json`. Bump when ANY harness config changes — skills, agents, hooks, INSTRUCTIONS, Gemini settings, slash commands, etc.
 > For CLI binary changes, see the [`onebrain-ai/onebrain-cli`](https://github.com/onebrain-ai/onebrain-cli/blob/main/CHANGELOG.md) repository.
+
+## v3.4.18 — 2026-12-23 — Failed scheduled runs are reported again
+
+- Session startup and `/doctor` now read the run records that the CLI (v3.4.23+) appends to `[logs_folder]/log/YYYY/MM/YYYY-MM-DD-{skill}.md`. They were looking for `scheduler/**/*.err.md` files that the CLI does not write, so a skill could fail every day without a warning.
+- Startup warns about a skill only while its newest run, today or yesterday, is a failure. `/doctor` flags three failures in a row as critical, quotes the error, and suggests signing in again when the login expired.
+- The `/schedule-*` skills and the docs name the real log location.
 
 ## v3.4.17 — 2026-12-23 — INSTRUCTIONS.md loads half as much
 

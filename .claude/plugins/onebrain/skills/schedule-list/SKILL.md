@@ -39,7 +39,7 @@ onebrain schedule register --status
 
 This emits plain text (not JSON). Each line is one entry with the `[cron]` or `[once]` tag, the cron/at value, and either `skill: /name (k=v, k2=v2)` (skill mode with optional args) or `cmd: binary arg1 arg2` (command mode with positional argv). The status prefix reports what the OS scheduler says (CLI v3.4.20+, all platforms): `✓` = installed and active, `⚠` = artifact present but the scheduler is not running it, `✗` = not installed. (Pre-v3.4.20 CLIs reported file existence only.)
 
-The CLI does not track last-run, next-run, or last-status — that detail is in `[logs_folder]/scheduler/YYYY/MM/`.
+The CLI does not track last-run, next-run, or last-status — for skills, each run leaves a record in `[logs_folder]/log/YYYY/MM/`.
 
 If `onebrain schedule register --status` is unavailable or fails (pre-v3.4.20 CLI): fall back to a **macOS-only** plist-existence check in `~/Library/LaunchAgents/` — filename `com.onebrain.<labelSafe>.plist`, `labelSafe` = binary name (command mode) or skill name with the leading slash stripped, non-`[a-zA-Z0-9-]` replaced by `-`. Note the caveats in the report: command-mode labels on current CLIs carry an args/cron/at discriminator this fallback cannot compute, and file existence is not activation — recommend upgrading the CLI.
 
@@ -69,7 +69,7 @@ Column layout:
   - **Command mode:** `cmd: <binary> <arg1> <arg2>` with positional argv joined by spaces
 - Installed status note when `✗` (not installed) or `⚠` (inactive)
 
-Detailed run history (stdout, stderr, error files) lives in `[logs_folder]/scheduler/YYYY/MM/`.
+Each skill run leaves a record (status, duration, end of the output) in `[logs_folder]/log/YYYY/MM/YYYY-MM-DD-{skill}.md`. Command-mode entries leave none; their raw output is in the OS log directory (`~/Library/Logs/onebrain` on macOS).
 
 ### Step 4: Surface errors
 
@@ -77,9 +77,9 @@ If `✗` entries are found:
 - Append a hint line below the table: `→ Run /schedule-add to re-register missing entries` (or for command-mode entries, `→ Re-run onebrain schedule register to re-emit the scheduler artifacts`)
 
 For error log detail:
-- Append: `→ See [logs_folder]/scheduler/YYYY/MM/YYYY-MM-DD-{label}.err.md for failure details` where `{label}` is the skill name or command binary name.
+- For a skill whose newest record has `- **status:** ❌ exit N`, append: `→ /{skill} failed on its last run: see [logs_folder]/log/YYYY/MM/YYYY-MM-DD-{skill}.md`.
 
-Note: auto-pause-on-failure (⏸ paused after 3 consecutive failures) is not yet implemented in the CLI. The marker file mechanism is planned for a future release. `/doctor` currently flags 3+ consecutive `.err.md` files as CRITICAL — use that for failure monitoring.
+Note: auto-pause-on-failure (⏸ paused after 3 consecutive failures) is not yet implemented in the CLI. The marker file mechanism is planned for a future release. `/doctor` flags 3+ consecutive failed run records as CRITICAL — use that for failure monitoring.
 
 ### Step 5: Footer
 

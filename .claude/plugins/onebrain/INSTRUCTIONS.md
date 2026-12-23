@@ -219,7 +219,7 @@ On weekends: lighter, less task-focused tone. **No-repeat rule:** don't ask abou
 - Run `{exact executable} task list --due-by today --limit 5 --json` from the vault root → `data.tasks` (`{file, line, text, due, done}`, open tasks only). Group overdue first, then due today. `data.total` is the full count for the `+N more` line.
 - With an authoritative `session_token`, run `{exact executable} checkpoint orphans "[logs_folder]" "[session_token]" --json` from the vault root → `orphan_count`.
 - If either command fails, or there is no token, use the matching fallback in `references/session-identity.md`.
-- Glob `[logs_folder]/scheduler/**/*.err.md` and keep files modified within the last 24 h → count as `sched_err_count`; note the most recent file's skill name as `sched_err_skill`. (Filesystem only — never probe the OS scheduler at startup; /doctor owns the deep check.)
+- Grep the run records of scheduled skills in `[logs_folder]/log/YYYY/MM/`, only files dated today or yesterday (`YYYY-MM-DD-{skill}.md`), with pattern `^- \*\*status:\*\* (✅ ok|❌ exit [0-9]+)$`. Each skill counts once, by its newest record: the last match in its newest file. `sched_err_count` = skills whose newest record is `❌`; `sched_err_skill` = the most recent of them. (Filesystem only — never probe the OS scheduler at startup; /doctor owns the deep check.)
 - Read `[logs_folder]/pause/_active.md` if present → parse single-line content as `active_pause_slug`. If absent, set `active_pause_slug = null`. Then if non-null: glob `[logs_folder]/pause/*-{active_pause_slug}-pause-*.md` and count them as `active_pause_count`; read the latest file's `date` frontmatter as `active_pause_last_date`.
 - Set `vault_structure_legacy = true` only when `[logs_folder]/session/` does not exist and `[logs_folder]/YYYY/` does.
 
@@ -234,7 +234,7 @@ Otherwise, append after the greeting:
 📋 [N] orphan session(s) — /wrapup?        ← omit if orphan_count = 0
 ⚠️ search: [N] doc(s) need embedding — onebrain search reindex   ← when search_unembedded = N > 0; omit entirely when = 0
 ⚠️ search: index status unknown (search unavailable) — onebrain search status   ← when search_unembedded is null (probe couldn't check)
-⚠️ scheduled run failed: {sched_err_skill} in the last 24h — /doctor for details   ← omit if sched_err_count = 0; [N] failures when sched_err_count > 1
+⚠️ scheduled run failed: {sched_err_skill} since yesterday — /doctor for details   ← omit if sched_err_count = 0; name [N] skills when sched_err_count > 1
 📂 active pause: {active_pause_slug} ({active_pause_count} snapshots, last {active_pause_last_date}) — /resume?   ← omit if active_pause_slug is null
 ⚠️ vault structure outdated — run /update to migrate   ← omit if vault_structure_legacy = false
 

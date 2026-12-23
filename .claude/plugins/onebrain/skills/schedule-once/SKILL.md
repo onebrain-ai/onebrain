@@ -92,7 +92,7 @@ Preview block:
 {chosen_skill} will run once at {run_date} {run_time}.
 Harness: {chosen_harness}
 After firing, the schedule auto-uninstalls.
-Output → vault (07-logs/scheduler/{YYYY}/{MM}/{run_date}-{skill-name}.md)
+Output → vault ([logs_folder]/log/{YYYY}/{MM}/{run_date}-{skill-name}.md)
 Confirm?
 ```
 
