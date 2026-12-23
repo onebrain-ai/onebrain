@@ -162,7 +162,7 @@ schedulable: false
 
 Scheduled skills run via `onebrain skill run --vault {VAULT} --skill {SKILL} --harness {HARNESS}`. The session has:
 
-- Full MEMORY.md, onebrain.yml, MEMORY-INDEX.md (SessionStart hook fires)
+- `onebrain.yml`, `MEMORY.md` and the SessionStart metadata. The rest of startup is skipped, so read `MEMORY-INDEX.md` yourself if the skill needs it
 - Tool access per `settings.json` `permissions.allow`
 - No prior conversation history
 - No interactive user input

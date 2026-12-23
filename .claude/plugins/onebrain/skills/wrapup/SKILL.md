@@ -1,6 +1,6 @@
 ---
 name: wrapup
-description: "Wrap up and save the current session summary to the session log. Use only when the user explicitly runs /wrapup or asks to wrap up or save the session. A plain goodbye is handled by Auto Session Summary. /wrapup writes to 07-logs/ only. Do NOT use for: promoting insights to memory/ (use recap), synthesizing a topic across sessions (use distill), or teaching a single preference (use learn)."
+description: "Wrap up and save the current session summary to the session log. Use only when the user explicitly runs the wrapup command. A goodbye or other end-of-session signal is handled by Auto Session Summary. /wrapup writes to 07-logs/ only. Do NOT use for: promoting insights to memory/ (use recap), synthesizing a topic across sessions (use distill), or teaching a single preference (use learn)."
 schedulable: false
 ---
 
@@ -75,7 +75,7 @@ After Step 0b, continue to Step 1.
    > on the token alone is both sufficient and complete — and the cross-midnight case then needs no special
    > handling at all.
 4. If any found: **read every file** and extract its content. Every checkpoint must be fully incorporated during the review in Step 3 and reflected in the log written in Step 4 : not just used as background context. Checkpoints capture activity that may have been compressed out of current context; missing any of them means losing that history.
-5. Store the list of found checkpoint paths for use in Step 5. **Only paths that were read and incorporated go on this list.**
+5. Store the list of found checkpoint paths for use in Step 5, each with its `sha256` taken when you read it (same hash definition as Step 1b (a)). **Only paths that were read and incorporated go on this list.**
 
 If none found: continue normally.
 
@@ -573,7 +573,7 @@ For each target file with one or more assigned tasks:
 
 After the session log from Step 4 is written successfully, delete every checkpoint file path stored in Step 1.
 
-Guard: only delete AFTER confirming the session log write succeeded. Never delete before or during write. If an individual delete fails, skip it silently — stale checkpoints are cleaned up later by /doctor or by the next /wrapup.
+Guard: hash each file again right before deleting it, and delete it only if the hash matches the one stored in Step 1. A different hash means a new checkpoint reused the name; leave it, and leave any file you cannot hash. Only delete AFTER confirming the session log write succeeded. Never delete before or during write. If an individual delete fails, skip it silently — stale checkpoints are cleaned up later by /doctor or by the next /wrapup.
 
 > **Why direct delete (no `merged:` annotation):** A successfully written session log is itself the proof that the checkpoint content is preserved. Annotating the checkpoint with `merged: true` and then deleting it adds a write step that can fail and provides no recovery benefit — if the session log write succeeds, the checkpoint is safe to delete; if it fails, we never reach this step.
 

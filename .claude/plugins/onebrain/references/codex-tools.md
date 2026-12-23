@@ -12,7 +12,7 @@ Skills and INSTRUCTIONS.md use Claude Code tool names. When you encounter these,
 | `Skill` (invoke a skill) | Skills load natively — follow instructions directly |
 | `Agent` (dispatch sub-agent) | `spawn_agent`, then `wait_agent` when the result is required — see below |
 | `mcp__plugin_onebrain_search__*` | Use the matching search MCP tools when they appear in the capability/tool list; otherwise use the documented native fallback |
-| `/skill` in shared docs | Invoke as `$onebrain:skill` on Codex; keep `/skill` on Claude/Gemini |
+| `/skill` in shared docs | Invoke as `$onebrain:skill` on Codex; `/skill` on Claude, `/onebrain:skill` on Gemini |
 
 ## Startup delivery and diagnosis
 

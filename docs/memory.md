@@ -71,7 +71,7 @@ OneBrain has automatic behaviors that run without you doing anything:
 
 | Behavior | Trigger | What it does |
 |----------|---------|-------------|
-| **Auto Checkpoint** | Every 15 messages or every 30 min | Writes a checkpoint file to `07-logs/checkpoint/` as a safety net |
+| **Auto Checkpoint** | After 15 messages or 30 min by default (`checkpoint:` in `onebrain.yml`), checked when a reply ends | Writes a checkpoint file to `07-logs/checkpoint/` as a safety net |
 | **Auto Session Summary** | You say "bye", "good night", "I'm done for today", etc. — only if `/wrapup` was not already run this session AND ≥ 3 exchanges | Saves a silent session log (marked `auto-saved: true`) without showing any output |
 
 **How they work together:**
@@ -80,7 +80,7 @@ Checkpoints are concurrent-session safe: each session writes under its own isola
 
 - Say "bye" → Auto Session Summary fires silently and saves a session log. No extra steps needed.
 - If you already ran `/wrapup` manually and then say "bye": Auto Session Summary **skips** — the log was already written.
-- If the session ends with no signal (browser closed, terminal killed): Auto Checkpoint files serve as the recovery mechanism. At next session start, OneBrain reports them, and running `/wrapup` turns them into a session log.
+- If the session ends with no signal (browser closed, terminal killed): Auto Checkpoint files serve as the recovery mechanism. From the next day, OneBrain reports them at session start, and running `/wrapup` turns them into a session log. `/wrapup` leaves checkpoints written in the last hour alone, since that chat may still be open.
 
 **`/wrapup` is manual only.** Run it yourself when you want a visible, full session summary with output shown.
 

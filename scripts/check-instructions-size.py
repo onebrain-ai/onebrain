@@ -3,7 +3,8 @@
 
 It is loaded in every session on every harness, so growth is paid for on each
 one. Also checks that the plugin files it points at exist, and that every full
-`.claude/plugins/onebrain/...md` path in the plugin's Markdown does. Pure stdlib.
+`.claude/plugins/onebrain/...md` path or `@` import in the plugin's Markdown and
+the root harness files does. Pure stdlib.
 """
 import glob
 import os
@@ -12,14 +13,15 @@ import sys
 
 ROOT = ".claude/plugins/onebrain/"
 MAX_BYTES = 30_000
-MODEL_NAME = re.compile(r"\b(opus|sonnet|haiku|fable)\b", re.IGNORECASE)
+MODEL_NAME = re.compile(r"\b(Opus|Sonnet|Haiku|Fable)\b|\bclaude-(?:opus|sonnet|haiku|fable)\b")
 POINTER = re.compile(r"`(?:\.claude/plugins/onebrain/)?((?:references|skills|agents)/[\w./-]+\.md)`")
-FULL_PATH = re.compile(r"`\.claude/plugins/onebrain/([\w./-]+\.md)`")
+FULL_PATH = re.compile(r"[`@]\.claude/plugins/onebrain/([\w./-]+\.md)(?![\w-])")
+HARNESS_FILES = ["AGENTS.md", "CLAUDE.md", "GEMINI.md"]
 
 
 def broken_paths():
     found = []
-    for path in sorted(glob.glob(ROOT + "**/*.md", recursive=True)):
+    for path in sorted(glob.glob(ROOT + "**/*.md", recursive=True)) + HARNESS_FILES:
         with open(path, encoding="utf-8") as fh:
             for target in sorted(set(FULL_PATH.findall(fh.read()))):
                 if not os.path.isfile(ROOT + target):

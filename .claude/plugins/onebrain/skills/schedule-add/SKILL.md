@@ -65,12 +65,14 @@ Ask which harness should execute the skill: Claude (default/backward compatible)
 
 ### Step 2: Collect args (if needed)
 
-If `chosen_skill` has `schedulable_with_args: true`, prompt for required arguments.
+If `chosen_skill` has `schedulable_with_args: true`, read its `required_args` list from the SKILL.md frontmatter and prompt for each one.
 
 Ask via plain conversational text (one question per arg):
 > What argument should be passed to `{chosen_skill}` when it runs? For example, for `/distill` you might enter a topic name like "machine learning".
 
-Store: `skill_args`.
+Empty values are not accepted; re-prompt if blank.
+
+Store: `skill_args` (map of argument name to value; omit if no args).
 
 ### Step 3: Pick frequency
 
@@ -155,10 +157,10 @@ Read onebrain.yml. Locate the `schedule:` block. If the block does not exist, cr
 
 Build the new schedule entry:
 ```yaml
-- skill: /daily
+- skill: /distill
   cron: "0 9 * * *"
   harness: codex    # omit for Claude; include gemini/codex when selected
-  args:             # map of argument names to values; omit if no args
+  args:             # the skill's required_args; omit for skills without any
     topic: this-week
 ```
 

@@ -156,7 +156,7 @@ Skills dispatch their own helper agents from `.claude/plugins/onebrain/agents/`;
 
 ## Skill Routing
 
-When a message clearly maps to a skill, invoke it directly; no command syntax needed. If the intent is ambiguous, confirm with AskUserQuestion first. When triggers overlap, prefer the lighter skill (`/capture` over `/braindump`, `/bookmark` over `/summarize`). An explicit command is `/skill` on Claude, `/onebrain:skill` on Gemini, `$onebrain:skill` on Codex.
+When a message clearly maps to a skill, invoke it directly; no command syntax needed. If the intent is ambiguous, confirm with AskUserQuestion first. When triggers overlap, prefer the lighter skill (`/capture` over `/braindump`, `/bookmark` over `/summarize`). An explicit command is `/skill` on Claude, `$onebrain:skill` on Codex, and `/onebrain:skill` on Gemini where `.gemini/commands/onebrain/` has that skill; for the others, a Gemini user asks in plain words.
 
 Use `/pause` only when work in progress will continue in another session, `/capture` for a single idea unrelated to ongoing work, `/wrapup` when the work is done. If unsure between `/pause` and `/capture`, prefer `/capture`.
 
@@ -286,11 +286,11 @@ If `AUTO-SUMMARY.md` is missing, skip the silent save.
 
 ### Auto Checkpoint (Hook-Triggered)
 
-The Stop hook asks for a checkpoint by sending a reason that matches `NN since start` or `NN since checkpoint-NN` (two digits). Other Stop hook reasons are not checkpoint requests. On a match, with no output to the user:
+The Stop hook asks for a checkpoint by sending a reason that matches `NN since start` or `NN since checkpoint-NN` (two or more digits). Other Stop hook reasons are not checkpoint requests. On a match, with no output to the user:
 
-1. Make sure you hold both the exact CLI executable path and an authoritative `session_token`: injected by the SessionStart hook, or recovered on Claude. A token from the Gemini or Codex startup fallback does not count, even if it is in context. If either is missing (for example after a compact), follow "Token missing later in the session" in `references/session-identity.md`: Claude can recover it; on Gemini and Codex abort silently. Never guess a token.
+1. Make sure you hold an authoritative `session_token`: injected by the SessionStart hook, or recovered on Claude. A token from the Gemini or Codex startup fallback does not count, even if it is in context. If the token is missing (for example after a compact), follow "Token missing" in `references/session-identity.md`: Claude can recover it; on Gemini and Codex abort silently. Never guess a token. A missing executable path does not block a checkpoint; that file says how to find it again.
 2. Dispatch a background agent and continue the main session at once. Give it the `session_token`, today's date, NN and the since-context from the reason, `[logs_folder]`, and enough conversation context for a meaningful checkpoint.
-3. The agent runs `mkdir -p [logs_folder]/checkpoint/` first (without it the write can fail silently), then writes `[logs_folder]/checkpoint/YYYY-MM-DD-{session_token}-checkpoint-NN.md`, following Checkpoint Format in `skills/startup/references/session-formats.md`, under 250 words.
+3. The agent runs `mkdir -p [logs_folder]/checkpoint/` first (without it the write can fail silently), then writes `[logs_folder]/checkpoint/YYYY-MM-DD-{session_token}-checkpoint-NN.md`, following Checkpoint Format in `skills/startup/references/session-formats.md`, under 250 words. If that file already exists, use the next free number; never overwrite a checkpoint.
 
 The Stop hook never creates session logs. Only `/wrapup` and Auto Session Summary do, each merging the checkpoints into one log, so one session has one session log.
 
