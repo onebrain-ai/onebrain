@@ -253,7 +253,7 @@ Then append a hint line, adapted to the user's language. Example:
 
 ### Per-Turn Relevance Check
 
-Before you act on each new user message, check it against the compact memory index. If the index or a part of it is not in context, as in a resumed older session, get it as in Step 3. Go by meaning, in any language, not by exact words. The index is not sent again after a change, so remember which memory files this session added or retired.
+Before you act on each new user message, check it against the compact memory index. If the index or a part of it is not in context, as in a resumed older session, get it as in Step 3, once per session (in a headless run, only if the task needs memory). Go by meaning, in any language, not by exact words. The index is not sent again after a change, so remember which memory files this session added or retired.
 Read each `[agent_folder]/memory/` file that matters for the task and is not loaded yet, usually no more than 3, then respond. Most short replies need none.
 
 When a file is lazy-loaded mid-session, wrap content in fence:

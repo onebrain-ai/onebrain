@@ -18,7 +18,7 @@ After upgrading this plugin, start a new agent session so the new registrations 
 
 **Codex and Gemini** get no hook entry: Codex shortens hook output at about 2,500 tokens by default, and no limit is documented for Gemini. The agent runs `memory-index.sh all` at startup instead.
 
-The hook form prints nothing in a headless run (`ONEBRAIN_HEADLESS=1`), with `ONEBRAIN_HOOK_BYPASS=1`, or outside a vault. When memory files exist but there is no readable index, it says so in one line and points to the folder. `all`, and `check` for `/doctor`, ignore both variables and always say why there is no list.
+The hook form prints nothing in a headless run (`ONEBRAIN_HEADLESS=1`), with `ONEBRAIN_HOOK_BYPASS=1`, or outside a vault. When memory files exist but there is no readable index, it says so in one line and points to the folder; a vault without memory yet gets one line that says that. A second table in the file is ignored unless its header has File and Status. `all`, and `check` for `/doctor`, ignore both variables and always say why there is no list.
 
 ## Vault-read Ledger Gate (PreToolUse Hook)
 

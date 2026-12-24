@@ -13,10 +13,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## v3.4.20 — 2026-12-24 — Sessions start with a compact memory index
 
-- Claude Code sessions now receive the names and first three topics of their memory files at session start, from a new SessionStart hook. An index too long for that is sent as names only. Before, the agent had to open `MEMORY-INDEX.md` itself and often did not.
+- Claude Code sessions now receive the names and first three topics of their memory files at session start, from a new SessionStart hook. An index too long for that is sent as names only, and a note says how many files did not fit (from about 900 files). Before, the agent had to open `MEMORY-INDEX.md` itself and often did not.
 - The compact index replaces loading the whole of `MEMORY-INDEX.md`. In a vault with 273 memory files it takes about 7,000 tokens instead of 27,700. A session that used to skip the index now uses those 7,000 tokens.
 - The agent picks memory files by meaning instead of exact topic words, which did not work for languages written without spaces, such as Thai.
-- Codex and Gemini get the same list by running `bash .claude/plugins/onebrain/hooks/memory-index.sh all` at startup.
+- Codex and Gemini get the whole list, always with topics, by running `bash .claude/plugins/onebrain/hooks/memory-index.sh all` at startup.
 - When the index is missing or a row cannot be read, the agent is told so instead of seeing nothing.
 - `/doctor` warns when the index is too long to include topics, or has rows that cannot be read.
 

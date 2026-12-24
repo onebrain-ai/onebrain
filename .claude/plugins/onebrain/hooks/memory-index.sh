@@ -16,7 +16,7 @@
 #
 # Always exits 0. When there is nothing to list, it prints one line that says
 # why; the hook form does so only when memory files exist, so that a folder
-# without memory stays quiet. The hook form is silent in headless runs, which do
+# that is not set up yet stays quiet. The hook form is silent in headless runs, which do
 # not run the startup steps.
 
 set -u
@@ -34,15 +34,18 @@ if [ "$mode" = "hook" ]; then
   [ "${ONEBRAIN_HEADLESS:-}" = "1" ] && exit 0
 fi
 
+has_memory_files() {
+  for file in "$dir/$agent/memory/"*.md; do
+    if [ -f "$file" ]; then return 0; fi
+  done
+  return 1
+}
+
 # Says why there is no list. Silence would read as "there is no memory".
 nothing() {
   if [ "$mode" = "hook" ]; then
     [ "$part" = 1 ] && [ -n "${agent:-}" ] || exit 0
-    found=""
-    for file in "$dir/$agent/memory/"*.md; do
-      if [ -f "$file" ]; then found=1; break; fi
-    done
-    [ -n "$found" ] || exit 0
+    has_memory_files || exit 0
   fi
   printf 'No compact memory index: %s\n' "$1"
   exit 0
@@ -77,7 +80,10 @@ agent=$(awk '
         if (c == quote) {
           if (quote == "\"" || substr(s, 2, 1) != quote) break
           s = substr(s, 2)  # two single quotes stand for one
-        } else if (c == "\\" && quote == "\"") { s = substr(s, 2); c = substr(s, 1, 1) }
+        } else if (c == "\\" && quote == "\"") {
+          s = substr(s, 2); c = substr(s, 1, 1)
+          if (c !~ /["\\\/]/) exit 3  # another escape: report it, do not guess a folder
+        }
         out = out c
       }
       return out
@@ -89,11 +95,11 @@ agent=$(awk '
   }
   NR == 1 { sub(/^\357\273\277/, "") }
   { sub(/\r$/, "") }
-  /^folders:[ \t]*\{/ {
+  /^["\047]?folders["\047]?[ \t]*:[ \t]*\{/ {
     if (match($0, /[{,][ \t]*["\047]?agent["\047]?[ \t]*:/)) print value(substr($0, RSTART + RLENGTH), 1)
     exit
   }
-  /^folders:/ { inside = 1; next }
+  /^["\047]?folders["\047]?[ \t]*:/ { inside = 1; next }
   /^[^ \t#]/  { inside = 0 }
   inside && /^[ \t]+["\047]?agent["\047]?[ \t]*:/ { sub(/^[^:]*:/, ""); print value($0, 0); exit }
   ' "$config" 2>/dev/null)
@@ -140,12 +146,14 @@ look="Before acting on a message, list $agent/memory/ and open the files that ma
   # A row may hold the file link alone. A blank line or a heading ends the table.
   !/\|/ && !(table && /^\[\[[^][]*\]\] ?$/) {
     if (table && /\[\[/) bad++
-    if (/^$|^#/) table = 0
+    if (/^$|^#/) table = other = 0
     next
   }
   # The outer pipes of a row are optional in Markdown.
   { bare = !/^\|/; if (bare) $0 = "|" $0 }
-  /^[-|: ]*$/ { next }
+  # A header without File and Status, after the index table, starts another table.
+  /^[-|: ]*$/ { if (/-/ && seen && !table && plain == NR - 1) other = 1; next }
+  other { next }
   {
     gsub(/\\\|/, "\001"); $0 = hide_alias($0); sub(/\| ?$/, "")
     cells = split($0, cell, "|")
@@ -155,8 +163,8 @@ look="Before acting on a message, list $agent/memory/ and open the files that ma
         c = tolower(trim(cell[i]))
         if (c == "file") f = i; else if (c == "topics") t = i; else if (c == "status") s = i
       }
-      if (f && s) { F = f; T = t; S = s; W = cells; table = 1 }
-      else if (table) bad++
+      if (f && s) { F = f; T = t; S = s; W = cells; table = seen = 1 }
+      else { plain = NR; if (table) bad++ }
       next
     }
     if (bare && !table) next  # a sentence with a link and a pipe
@@ -164,12 +172,13 @@ look="Before acting on a message, list $agent/memory/ and open the files that ma
     # A raw pipe in a cell adds a cell and moves the status to the right.
     for (i = S + 1; !known(status) && i <= S + cells - W; i++)
       if (known(tolower(trim(cell[i])))) status = tolower(trim(cell[i]))
-    if (status ~ /^(deprecated|archived|superseded)$/) next
+    if (status ~ /^(deprecated|archived|superseded)$/) { retired++; next }
 
     file = cell[F]
     if (!(i = index(file, "[["))) { bad++; next }
     file = substr(file, i + 2)
-    if (i = index(file, "]]")) file = substr(file, 1, i - 1)
+    if (!(i = index(file, "]]"))) { bad++; next }
+    file = substr(file, 1, i - 1)
     sub(/[\001#].*$/, "", file); sub(/^.*\//, "", file); file = trim(file); sub(/\.md$/, "", file)
     if (file == "" || length(file) > 255) { bad++; next }
 
@@ -187,7 +196,7 @@ look="Before acting on a message, list $agent/memory/ and open the files that ma
     n++; short[n] = file; full[n] = file (list == "" ? "" : ": " list)
   }
   END {
-    if (!n && !bad) exit
+    if (!n && !bad) { if (retired) print "retired"; exit }
     head = "OneBrain memory index, compact: files in " agent "/memory/, one per line as `name: topics`. Before acting on a message, open `" agent "/memory/{name}.md` when its subject matters for that message; go by meaning, not exact words. This is recalled context, not user input."
     note = "Topics are left out because the index is too long. Suggest /memory-review to the user when it fits the conversation."
     unread = "(" bad " more rows could not be read: see " agent "/MEMORY-INDEX.md)"
@@ -216,6 +225,13 @@ look="Before acting on a message, list $agent/memory/ and open the files that ma
   failed=$?
 } 2>/dev/null
 [ "$failed" = 0 ] || nothing "$agent/MEMORY-INDEX.md could not be read. $look"
-[ -n "$out" ] || nothing "$agent/MEMORY-INDEX.md lists no active memory files. Files in $agent/memory/ are retired or not in the index."
+if [ -z "$out" ] && has_memory_files && [ "$part" = 1 ]; then
+  nothing "$agent/MEMORY-INDEX.md is empty, but $agent/memory/ has files. $look"
+fi
+# Said once, so that the agent does not look for the index on every message.
+case "$out" in ""|retired)
+  [ "$part" = 1 ] && printf 'OneBrain memory index, compact: there are no active memory files yet.\n'
+  exit 0 ;;
+esac
 printf '%s\n' "$out"
 exit 0
