@@ -68,7 +68,7 @@ Ask which harness should execute the skill: Claude (default/backward compatible)
 If `chosen_skill` has `schedulable_with_args: true`, read its `required_args` list from the SKILL.md frontmatter and prompt for each one.
 
 Ask via plain conversational text (one question per arg):
-> What argument should be passed to `{chosen_skill}` when it runs? For example, for `/distill` you might enter a topic name like "machine learning".
+> What argument should be passed to `{chosen_skill}` when it runs? For example, for `/search` you might enter a query like "open decisions".
 
 Empty values are not accepted; re-prompt if blank.
 
@@ -157,11 +157,11 @@ Read onebrain.yml. Locate the `schedule:` block. If the block does not exist, cr
 
 Build the new schedule entry:
 ```yaml
-- skill: /distill
+- skill: /search
   cron: "0 9 * * *"
   harness: codex    # omit for Claude; include gemini/codex when selected
   args:             # the skill's required_args; omit for skills without any
-    topic: this-week
+    query: open-decisions
 ```
 
 If overwriting an existing entry (conflict detected in Step 6), replace that entry. Otherwise append.

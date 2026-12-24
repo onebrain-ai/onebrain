@@ -18,12 +18,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - The skills table is now a short routing list. It stays in the file because some harnesses show skill names without descriptions.
 - The agent is told to point out what it notices but act only on what was asked, replacing a "be proactive" line that conflicted with the Minimal footprint principle.
 - Checkpoint dispatch no longer mentions `bypassPermissions`, which Claude Code ignores.
-- CI fails when `INSTRUCTIONS.md` exceeds 30,000 bytes, names a Claude model, or when plugin Markdown or a root harness file points at a missing plugin file by full path or `@` import.
+- CI fails when `INSTRUCTIONS.md` exceeds 30,000 bytes, names a Claude model, or when plugin Markdown or a root harness file points at a missing plugin file by full path.
 - `/wrapup` is described as explicit command only, matching the routing rules; goodbyes go to Auto Session Summary. `docs/memory.md` and `CONTRIBUTING.md` describe current checkpoint and headless behavior.
 - Auto Session Summary now merges all of a chat's checkpoints, not only those from today and yesterday, so a chat spanning several days leaves none behind.
 - Auto Session Summary and `/wrapup` re-hash this chat's checkpoints before deleting them, so a new checkpoint that reused a name is kept. An existing checkpoint file is never overwritten.
-- A missing CLI path no longer blocks checkpoints when the session token is known. On Claude, a token is not recovered when `CLAUDE_CODE_SESSION_ID` is empty.
-- `/schedule-add` prompts for each argument a skill requires, and its example shows `args` as the map the scheduler needs.
+- A missing CLI path no longer blocks checkpoints when the session token is known. On Claude, a token is not recovered when `CLAUDE_CODE_SESSION_ID` is empty; `/wrapup`, `/pause` and Auto Session Summary follow the same rule.
+- `/schedule-add` prompts for each argument a skill requires, and its example shows `args` as the map the scheduler needs. Examples use `/search`, the one skill with arguments that never stops to ask a question.
 
 ## v3.4.16 — 2026-12-22 — Tagging and task extraction run on Haiku
 

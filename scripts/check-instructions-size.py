@@ -13,9 +13,9 @@ import sys
 
 ROOT = ".claude/plugins/onebrain/"
 MAX_BYTES = 30_000
-MODEL_NAME = re.compile(r"\b(Opus|Sonnet|Haiku|Fable)\b|\bclaude-(?:opus|sonnet|haiku|fable)\b")
+MODEL_NAME = re.compile(r"\b(?:opus|sonnet|haiku|fable)\b", re.IGNORECASE)
 POINTER = re.compile(r"`(?:\.claude/plugins/onebrain/)?((?:references|skills|agents)/[\w./-]+\.md)`")
-FULL_PATH = re.compile(r"[`@]\.claude/plugins/onebrain/([\w./-]+\.md)(?![\w-])")
+FULL_PATH = re.compile(r"\.claude/plugins/onebrain/([\w./-]+\.md)(?!\.?[\w-])")
 HARNESS_FILES = ["AGENTS.md", "CLAUDE.md", "GEMINI.md"]
 
 

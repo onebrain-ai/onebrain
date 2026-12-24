@@ -80,7 +80,7 @@ Checkpoints are concurrent-session safe: each session writes under its own isola
 
 - Say "bye" → Auto Session Summary fires silently and saves a session log. No extra steps needed.
 - If you already ran `/wrapup` manually and then say "bye": Auto Session Summary **skips** — the log was already written.
-- If the session ends with no signal (browser closed, terminal killed): Auto Checkpoint files serve as the recovery mechanism. From the next day, OneBrain reports them at session start, and running `/wrapup` turns them into a session log. `/wrapup` leaves checkpoints written in the last hour alone, since that chat may still be open.
+- If the session ends with no signal (browser closed, terminal killed): Auto Checkpoint files serve as the recovery mechanism. From the next day, OneBrain reports them at session start (unless that date already has a manual `/wrapup` log), and running `/wrapup` turns them into a session log. `/wrapup` leaves checkpoints written in the last hour alone, since that chat may still be open.
 
 **`/wrapup` is manual only.** Run it yourself when you want a visible, full session summary with output shown.
 

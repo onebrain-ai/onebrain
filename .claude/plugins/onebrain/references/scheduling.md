@@ -37,9 +37,9 @@ schedule:
     skill: /daily
     harness: codex
   - cron: "0 9 * * *"
-    skill: /distill
+    skill: /search
     args:
-      topic: this-week
+      query: open-decisions
   - cron: "0 3 * * 0"
     command: onebrain
     args: [search, reindex]
@@ -75,7 +75,7 @@ The scheduler artifacts emitted by `onebrain schedule register` always point at 
 
 Headless sessions have no prior conversation history — each invocation is fresh. Memory access is via filesystem only.
 
-Skill arguments declared in `onebrain.yml` (`args: { topic: this-week }`) are appended as `key=value` prompt tokens for all harnesses.
+Skill arguments declared in `onebrain.yml` (`args: { query: open-decisions }`) are appended as `key=value` prompt tokens for all harnesses.
 
 Permissions: scheduler runs with pre-allowed tools in `.claude/settings.json` `permissions.allow`. Avoid `--dangerously-skip-permissions` except for verified-safe contexts.
 

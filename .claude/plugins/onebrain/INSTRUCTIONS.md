@@ -290,7 +290,7 @@ The Stop hook asks for a checkpoint by sending a reason that matches `NN since s
 
 1. Make sure you hold an authoritative `session_token`: injected by the SessionStart hook, or recovered on Claude. A token from the Gemini or Codex startup fallback does not count, even if it is in context. If the token is missing (for example after a compact), follow "Token missing" in `references/session-identity.md`: Claude can recover it; on Gemini and Codex abort silently. Never guess a token. A missing executable path does not block a checkpoint; that file says how to find it again.
 2. Dispatch a background agent and continue the main session at once. Give it the `session_token`, today's date, NN and the since-context from the reason, `[logs_folder]`, and enough conversation context for a meaningful checkpoint.
-3. The agent runs `mkdir -p [logs_folder]/checkpoint/` first (without it the write can fail silently), then writes `[logs_folder]/checkpoint/YYYY-MM-DD-{session_token}-checkpoint-NN.md`, following Checkpoint Format in `skills/startup/references/session-formats.md`, under 250 words. If that file already exists, use the next free number; never overwrite a checkpoint.
+3. The agent runs `mkdir -p [logs_folder]/checkpoint/` first (without it the write can fail silently), then writes `[logs_folder]/checkpoint/YYYY-MM-DD-{session_token}-checkpoint-NN.md`, following Checkpoint Format in `skills/startup/references/session-formats.md`, under 250 words. If that file already exists, use the next free number and take the since-context from the latest existing checkpoint; never overwrite one.
 
 The Stop hook never creates session logs. Only `/wrapup` and Auto Session Summary do, each merging the checkpoints into one log, so one session has one session log.
 
