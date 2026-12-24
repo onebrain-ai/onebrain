@@ -19,7 +19,8 @@ Before the first question, check whether this run is headless: `headless: true` 
 - **Reflection questions (Step 5):** skip them.
 - **Intentions (Step 6):** set none and create no tasks. Under "Intentions for Next Week" in the log, write that none were set, then up to 3 suggestions taken from the open threads, marked as suggestions. `intentions_set` is `0`.
 - **Memory (Step 7):** save nothing. List a pattern worth keeping under "Notes & Insights" instead.
-- **Finish:** always write the weekly log (Step 8), then say what was skipped and that running `/weekly` in a live session sets the intentions.
+- **Log:** nobody sees the Step 4 summary, so add it to the weekly log under `### Summary`: what was worked on, wins and open threads.
+- **Finish:** always write the weekly log (Step 8). If it cannot be written, say so and put its full text in the output. Then say what was skipped and that running `/weekly` in a live session sets the intentions.
 
 ---
 

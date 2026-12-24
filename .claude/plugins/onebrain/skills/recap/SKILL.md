@@ -12,19 +12,23 @@ Behaviors are promoted exclusively via /learn.
 
 ## Unattended Runs
 
-Before the first question, check whether this run is headless: `headless: true` in the session metadata, or `ONEBRAIN_HEADLESS=1` in the environment. If it is, nobody can answer, so never ask or wait for a reply. These rules replace every question below:
+Before the first question, check whether this run is headless: `headless: true` in the session metadata, or `ONEBRAIN_HEADLESS=1` in the environment. If it is, nobody can answer, so never ask or wait for a reply. These rules replace every question below, and any later step that says otherwise:
 
-- **Below the threshold:** take `wait`. Write a log entry that says how many logs are waiting, and stop.
-- **Insight already in memory:** if an active memory file says the same thing, skip the insight. A deferred log is read again on later runs, and this keeps it from creating duplicates.
-- **Conflict with a memory file:** defer it. Do not change that file or save the insight. List both versions in the run's log entry under `### Deferred (needs you)`, with the session logs they came from.
+- **Fewer fresh logs than the threshold, or none:** take `wait`. Write a log entry with the number of fresh logs, list the waiting logs and their conflicts under `### Deferred (needs you)`, and stop.
+- **Conflict:** when an insight contradicts a memory file or another insight in this run, defer it, even if only one log has it. Do not change the memory file or save the insight. List both versions in the log entry under `### Deferred (needs you)`, with the session logs they came from.
+- **Label the logs behind a conflict:** on each one, set `recap_deferred: [memory-file-name]` instead of `recapped:`. A waiting log keeps its label until a live run settles it. If the memory file now agrees with the log, remove the label and mark the log as usual.
 - **Overlapping memory files:** merge nothing. List each pair under the same heading.
-- **Marking logs:** do not set `recapped:` on a session log that a deferred conflict came from, so the conflict comes up again. Mark the other processed logs as usual.
-- **Finish:** always write the log entry, then say what was deferred and that running `/recap` in a live session settles it.
+- **Insight that only a deprecated memory file states:** do not bring it back. List it as skipped.
+- **Finish:** always write the log entry, even when there was nothing to do. Then say what was deferred and that running `/recap` in a live session settles it. If the entry cannot be written, say so and put its full text in the output.
 
 ## Session Log Discovery
 
 Glob `[logs_folder]/session/**/*-session-*.md` (post-v2.4.0: session logs live under the dedicated `session/` subfolder); filter to files WITHOUT `recapped:` frontmatter field.
 Process only those (faster than scanning all logs).
+
+Two kinds of unrecapped log:
+- **Waiting log:** has `recap_deferred:` in its frontmatter. An unattended run left a conflict in it for the user.
+- **Fresh log:** every other one.
 
 If no unrecapped logs found → tell user "No unrecapped session logs found." and stop.
 
@@ -33,16 +37,20 @@ If no unrecapped logs found → tell user "No unrecapped session logs found." an
 Read `recap.min_sessions` from `onebrain.yml` (default: `6` if field absent).
 Read `recap.min_frequency` from `onebrain.yml` (default: `2` if field absent).
 
-**1 unrecapped log:**
+**Waiting logs, live run:** settle their conflicts first, through Conflict Handling, however many logs there are. The frequency filter does not apply to these conflicts. At the end of the run, set `recapped:` on the settled logs and remove `recap_deferred:`, even if the run stops below the threshold. Write the log entry for what was settled.
+
+The counts below are of fresh logs only. A run that proceeds reads waiting logs too when it counts frequency.
+
+**1 fresh log:**
 → warn: "Only 1 session log — promotion filter requires at least {min_frequency} sessions."
 → stop (nothing can pass frequency filter with only 1 log)
 
-**2 to (min_sessions - 1) unrecapped logs:**
+**2 to (min_sessions - 1) fresh logs:**
 → warn: "{N}/{min_sessions} sessions — below threshold. Recommended to wait for more sessions. Run recap now?"
 → AskUserQuestion: `run-now / wait`
 → if `wait`: stop without processing
 
-**≥ min_sessions unrecapped logs:**
+**≥ min_sessions fresh logs:**
 → proceed immediately, no confirmation needed
 
 ## Promotion Filter (always applied, regardless of log count)
@@ -50,6 +58,7 @@ Read `recap.min_frequency` from `onebrain.yml` (default: `2` if field absent).
 After deciding to proceed, apply frequency filter to all extracted insights:
 - Promote only insights whose topic appears in ≥ min_frequency of the session logs being processed
 - Single-occurrence insights → skip; insight stays in session log (accessible later via /distill)
+- Already in memory → skip an insight that an `active` or `needs-review` memory file already states. If that file has no row in MEMORY-INDEX.md, add the row.
 
 **Why require recurrence:** An insight seen once is an observation. Seen in multiple separate sessions, it becomes evidence of a genuine pattern worth long-term storage. The frequency filter prevents one-off thoughts from cluttering memory/ with noise that quickly becomes stale.
 
@@ -131,16 +140,17 @@ AskUserQuestion showing both versions: `keep version A / keep version B / cancel
 2. Apply run threshold check (warn / stop / proceed per rules above)
 3. Extract insights from all unrecapped session logs; apply promotion filter (`min_frequency`)
 4. Collect and resolve all conflicts (sequential [1/N])
-5. Run memory consolidation (sequential [1/N])
-6. For EVERY processed session log (whether it produced insights or not):
+5. Write the promoted insights and their MEMORY-INDEX.md rows, and check that both are there
+6. Run memory consolidation (sequential [1/N])
+7. For every processed session log, whether it produced insights or not (except a log labeled `recap_deferred:` in an unattended run, or one whose insight could not be saved):
    - Set `recapped: YYYY-MM-DD` in frontmatter
    - Extract 2–4 keywords from log content → set `topics: [...]` in frontmatter
-7. `auto-saved: true` and `synthesized_from_checkpoints: true` logs processed same way
-8. Update `onebrain.yml` `stats.last_recap: YYYY-MM-DD`
+8. `auto-saved: true` and `synthesized_from_checkpoints: true` logs processed same way
+9. If any session log was marked, update `onebrain.yml` `stats.last_recap: YYYY-MM-DD`
 
 ## Writing Promoted Insights
 
-Each insight that passes the frequency filter:
+Each insight that passes the promotion filter and is not deferred:
 - Write to `memory/kebab-case-topic.md` with frontmatter:
   `tags: [agent-memory], source: /recap, status: active, conf: medium, verified: today,
   updated: today, created: today, topics: [...]`
