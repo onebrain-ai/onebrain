@@ -3,6 +3,7 @@
 
 import os
 import pathlib
+import shutil
 import subprocess
 import tempfile
 import time
@@ -11,6 +12,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / ".claude/plugins/onebrain/hooks/memory-index.sh"
 HOOK_LIMIT = 10_000  # Claude Code replaces longer hook output with a preview.
 HEADER = "| File | Topics | Type | Status | Description |\n"
+WINDOWS = os.name == "nt"
+BASH = shutil.which("bash")  # by name alone, Windows would start the WSL one
 NO_LIST = "No compact memory index: "
 assert "$(LC_ALL=" not in SCRIPT.read_text(encoding="utf-8").replace("`$(LC_ALL=C awk ...)`", ""), "crashes at random on Homebrew bash 5.3"
 AWK = os.environ.get("TEST_AWK")  # directory whose `awk` is used instead of the system one
@@ -34,7 +37,7 @@ def run(root, *args, **env):
     clean = {k: v for k, v in os.environ.items() if not k.startswith(("ONEBRAIN", "CLAUDE"))}
     if AWK:
         clean["PATH"] = AWK + os.pathsep + clean["PATH"]
-    done = subprocess.run(["bash", str(SCRIPT), *args], cwd=root, env={**clean, **env},
+    done = subprocess.run([BASH, str(SCRIPT), *args], cwd=root, env={**clean, **env},
                           stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", timeout=20)
     assert done.returncode == 0 and not done.stderr, (args, done)
     return done.stdout
@@ -78,6 +81,8 @@ for config, agent in (
     ('folders: {"inbox": "in", "agent": "brain"}\n', "brain"),
     ("other:\n  agent: no\n", "05-agent"),
 ):
+    if WINDOWS and '"' in agent:
+        continue  # not a legal folder name there
     with tempfile.TemporaryDirectory() as d:
         assert rows_of(run(vault(d, row("one", "a"), config, agent), "all")) == ["one: a"], config
 
@@ -93,11 +98,11 @@ with tempfile.TemporaryDirectory() as d:
     index = root / "05-agent/MEMORY-INDEX.md"
     broken = root / "bin"
     broken.mkdir()
-    (broken / "awk").write_text("#!/bin/sh\nexit 2\n")
+    (broken / "awk").write_text("#!/bin/sh\nexit 2\n", newline="\n")
     (broken / "awk").chmod(0o755)
     path = str(broken) + os.pathsep + os.environ["PATH"]
     assert "onebrain.yml could not be read. " in run(root, "all", PATH=path)
-    (broken / "awk").write_text('#!/bin/sh\ncase "$*" in *MEMORY-INDEX.md) exit 2;; esac\n')
+    (broken / "awk").write_text('#!/bin/sh\ncase "$*" in *MEMORY-INDEX.md) exit 2;; esac\n', newline="\n")
     assert "MEMORY-INDEX.md could not be read. " in run(root, "all", PATH=path)
     assert run(root, "hook", "1", PATH=path) == ""
     (root / "05-agent/memory").mkdir()
@@ -164,13 +169,13 @@ with tempfile.TemporaryDirectory() as d:
                  + row("n" * 300, "a") + row("last", "z"))
     start = time.monotonic()
     text = run(root, "hook", "1")
-    assert time.monotonic() - start < 2
+    assert time.monotonic() - start < (4 if WINDOWS else 2)
     assert rows_of(text) == ["ascii: " + "x" * 200 + "...", "thai: " + "ก" * 66 + "...", "spaces: a b", "last: z"], text
     assert "(1 more rows could not be read" in text
 
 # A long folder name counts against the limit too.
 with tempfile.TemporaryDirectory() as d:
-    folder = "/".join(["ก" * 60] * 3)
+    folder = "/".join(["ก" * 60] * (2 if WINDOWS else 3))  # paths are limited to 260 characters there
     root = vault(d, "".join(row(f"memory-file-name-number-{i:04d}", "ปฏิทิน, two, three") for i in range(2000)),
                  f"folders:\n  agent: {folder}\n", folder)
     sizes = [len(run(root, "hook", str(p)).encode("utf-8")) for p in (1, 2, 3)]
