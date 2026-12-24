@@ -13,6 +13,19 @@ Usage: `/distill [topic]`
 
 ---
 
+## Unattended Runs
+
+Before the first question, check whether this run is headless: `headless: true` in the session metadata, or `ONEBRAIN_HEADLESS=1` in the environment. If it is, nobody can answer, so never ask or wait for a reply. These rules replace every question below:
+
+- **No topic:** stop and report it; write no note.
+- **More than 20 sources:** continue with all of them.
+- **Folder:** use the subfolder you would have suggested, and prefer one that already exists.
+- **Digest already exists:** choose Append, and leave its low-confidence lessons as they are. Never change or overwrite what is there.
+- **Search index:** skip Step 6 when `onebrain.yml` has neither `search.collection` nor `qmd_collection`. Search is off there, and a reindex would turn it on and download models.
+- **Finish:** in the output, say which choices you made without asking.
+
+---
+
 ## Step 1: Identify the Topic
 
 If a topic was provided after the command, use it directly.

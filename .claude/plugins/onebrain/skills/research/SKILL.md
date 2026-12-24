@@ -13,6 +13,18 @@ Usage: `/research [topic]`
 
 ---
 
+## Unattended Runs
+
+Before the first question, check whether this run is headless: `headless: true` in the session metadata, or `ONEBRAIN_HEADLESS=1` in the environment. If it is, nobody can answer, so never ask or wait for a reply. These rules replace every question below:
+
+- **No topic:** stop and report it; write no note.
+- **Goal and depth:** infer the goal from the topic, use Overview, and mark the goal in the note as assumed.
+- **Folder:** use the subfolder you would have suggested, and prefer one that already exists.
+- **Note on this topic already exists:** append a `## Research : [Date]` section to it. Never change or overwrite what is there.
+- **Finish:** in the output, say which choices you made without asking.
+
+---
+
 ## Step 1: Clarify the Research Goal
 
 If topic is provided, confirm scope. If not, ask:

@@ -14,6 +14,21 @@ Usage: `/summarize [url]`
 ---
 
 
+## Unattended Runs
+
+Before the first question, check whether this run is headless: `headless: true` in the session metadata, or `ONEBRAIN_HEADLESS=1` in the environment. If it is, nobody can answer, so never ask or wait for a reply. These rules replace every question below:
+
+- **No URL, or the page cannot be fetched or comes back empty:** stop and report it; write no note.
+- **Page is short, or only a preview:** still write the note, and say in it that the page is short or partial.
+- **Context and takeaways:** skip the question, omit the "Why I saved this" line, and leave My Takeaways blank.
+- **Folder:** use the subfolder you would have suggested, and prefer one that already exists.
+- **Note with this title already exists:** if it is about the same URL, append a `## Summary : [Date]` section; otherwise add the site name to the new note's title. Never change or overwrite what is there.
+- **Related notes:** link the ones you are confident about under `## Related`.
+- **Bookmark:** add the wikilink and keep the entry.
+- **Finish:** in the output, say which choices you made without asking.
+
+---
+
 ## Step 1: Get the URL
 
 If provided after the command, use it directly.
