@@ -19,6 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 scripts/check-config.py
+      - run: python3 scripts/check-instructions-size.py
       - run: |
           python3 scripts/check-codex-startup.py
           python3 scripts/test-check-codex-startup.py

@@ -8,7 +8,7 @@ schedulable: false
 
 Skills are organized by workflow phase — Input → Process → Recall → Maintain.
 
-Command syntax is `/skill` on Claude/Gemini and `$onebrain:skill` on Codex. Natural-language auto-triggering remains available except for manual-only skills.
+Command syntax is `/skill` on Claude, `/onebrain:skill` on Gemini (only for skills listed in `.gemini/commands/onebrain/`; ask for the others in plain words), and `$onebrain:skill` on Codex. Natural-language auto-triggering remains available except for manual-only skills.
 
 ## 📥 INPUT — Capture & ingest
 

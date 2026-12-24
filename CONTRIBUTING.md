@@ -22,7 +22,10 @@ The plugin track ships TWO sibling trees — one per harness — both versioned 
 ├── .claude-plugin/
 │   └── plugin.json                      Plugin manifest (name, version, description) — single source of truth for the plugin track
 ├── INSTRUCTIONS.md                      Shared agent instructions — harness-neutral core
-├── references/                          Harness-specific context loaded by GEMINI.md / AGENTS.md
+├── references/                          Detail loaded on demand, plus harness tool maps
+│   ├── session-identity.md              Startup and session-token fallbacks
+│   ├── hooks.md                         How the shipped hooks work
+│   ├── scheduling.md                    Schedule entries, presets, headless runs
 │   ├── gemini-tools.md                  Tool name mapping for Gemini CLI
 │   └── codex-tools.md                   Tool name mapping for Codex CLI
 ├── startup/                             Startup utilities loaded at session begin
@@ -35,7 +38,7 @@ The plugin track ships TWO sibling trees — one per harness — both versioned 
 │       └── scripts/                     Predefined shell scripts called inline by the skill
 └── agents/
     ├── knowledge-linker.md              Knowledge graph agent (used by /connect)
-    ├── link-suggester.md                Auto-add wikilinks after note creation (used by /learn)
+    ├── link-suggester.md                Auto-add wikilinks after note creation (no skill dispatches it yet)
     ├── tag-suggester.md                 Auto-add tags from vault vocabulary (used by /capture, /reading-notes)
     ├── inbox-classifier.md              Pre-classify inbox notes for /consolidate
     └── task-extractor.md                Extract action items from braindumps (used by /braindump)
@@ -66,6 +69,8 @@ OneBrain is harness-agnostic — it ships entrypoint files for the major AI harn
 | `AGENTS.md` | OpenAI Codex · Qwen Code · any AGENTS-spec harness | `references/codex-tools.md` → `INSTRUCTIONS.md` |
 
 Users can also drive any of the above with a different LLM behind it (local via litellm/ollama proxy, or any cloud BYOK). See [README → How it works](README.md#how-it-works) for the user-facing flow.
+
+**Keep INSTRUCTIONS.md small.** It loads in every session, so CI fails above 30,000 bytes or when it names a Claude model. Put detail that is only sometimes needed in `references/` or the skill, and leave the trigger and any safety rule inline.
 
 **INSTRUCTIONS.md is harness-neutral** — it uses Claude Code tool names throughout. The `references/` files translate those names to each harness's equivalents.
 
@@ -105,7 +110,7 @@ When editing INSTRUCTIONS.md or skills, use Claude Code tool names (`Read`, `Wri
    ---
    ```
 
-   No `triggers:` field is needed. Skill routing is handled by the command table in [INSTRUCTIONS.md](.claude/plugins/onebrain/INSTRUCTIONS.md) — register your command there (see step 4).
+   No `triggers:` field is needed. Skill routing is handled by the skill list in [INSTRUCTIONS.md](.claude/plugins/onebrain/INSTRUCTIONS.md) — register your command there (see step 4).
 
 3. Write the skill as a numbered sequence of steps the AI should follow
 4. Register the command in [INSTRUCTIONS.md](.claude/plugins/onebrain/INSTRUCTIONS.md) and [README.md](README.md) (also increment the command count in the README feature list)
@@ -155,9 +160,9 @@ schedulable: false
 
 ### Headless context
 
-Scheduled skills run via `claude --vault {VAULT} --skill {SKILL} --headless`. The session has:
+Scheduled skills run via `onebrain skill run --vault {VAULT} --skill {SKILL} --harness {HARNESS}`. The session has:
 
-- Full MEMORY.md, onebrain.yml, MEMORY-INDEX.md (SessionStart hook fires)
+- `onebrain.yml`, `MEMORY.md` and the SessionStart metadata. The rest of startup is skipped, so read `MEMORY-INDEX.md` yourself if the skill needs it
 - Tool access per `settings.json` `permissions.allow`
 - No prior conversation history
 - No interactive user input
@@ -168,7 +173,7 @@ Design scheduled skills to be self-contained: read state, produce output, write 
 
 Scheduled output writes to `[logs_folder]/scheduler/YYYY/MM/YYYY-MM-DD-{skill}.md`. Multi-run/day: append a `## HH:MM (scheduled|manual)` section to the same file.
 
-Errors write to `[logs_folder]/scheduler/YYYY/MM/YYYY-MM-DD-{skill}.err.md` (only created on failure). 3 consecutive `.err.md` without a success in between → schedule auto-paused; resume via `onebrain schedule register --resume <skill>`.
+Errors write to `[logs_folder]/scheduler/YYYY/MM/YYYY-MM-DD-{skill}.err.md` (only created on failure). 3 consecutive `.err.md` without a success in between → `/doctor` flags the schedule as CRITICAL. Automatic pausing is not implemented.
 
 ### One-shot vs recurring
 
@@ -235,7 +240,7 @@ Stagger times across the day to avoid simultaneous launchd job spawns.
    - `run_in_background: true` — for fire-and-forget tasks (link suggestion, tagging). The skill proceeds immediately; the agent notifies the user when done.
    - `run_in_background: false` — for tasks whose results the skill needs before continuing (classification, analysis). Launch multiple in parallel when processing a batch.
 
-5. Register the agent in the **Agents** table in [INSTRUCTIONS.md](.claude/plugins/onebrain/INSTRUCTIONS.md) and add the filename to the `agents/` tree in the **Project Structure** section above. The Agents table has four columns — fill all of them: **Agent File**, **Dispatched by**, **Mode**, and **Purpose**.
+5. Add the filename to the `agents/` tree in the **Project Structure** section above.
 
 Agents are stateless — they receive all context in the prompt payload and do not retain memory between invocations. Keep them focused on a single task.
 

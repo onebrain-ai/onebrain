@@ -1,6 +1,6 @@
 ---
 name: wrapup
-description: "Wrap up and save the current session summary to the session log. Use at end of session when the user says 'bye', 'wrap up', 'save session', or an end-of-session signal is detected. /wrapup writes to 07-logs/ only. Do NOT use for: promoting insights to memory/ (use recap), synthesizing a topic across sessions (use distill), or teaching a single preference (use learn)."
+description: "Wrap up and save the current session summary to the session log. Use only when the user explicitly runs the wrapup command. A goodbye or other end-of-session signal is handled by Auto Session Summary. /wrapup writes to 07-logs/ only. Do NOT use for: promoting insights to memory/ (use recap), synthesizing a topic across sessions (use distill), or teaching a single preference (use learn)."
 schedulable: false
 ---
 
@@ -63,7 +63,8 @@ After Step 0b, continue to Step 1.
 1. Get today's date as `YYYY-MM-DD`. Extract `YYYY` and `MM`.
 2. Use `session_token` from context if already loaded (set by `"{resolved executable}" session init` at startup).
    - **Codex and Gemini:** SessionStart injects a token derived from the complete hook `session_id`. It is the chat identity for both Stop checkpoints and this wrapup. If that injected token is absent, stop and report that hook context is missing; do **not** fall back to a terminal- or process-derived token because that could merge another chat's checkpoints.
-   - **Claude:** if absent, recover it with the resolve-only verb — run `ONEBRAIN_HOOK_SESSION_ID="$CLAUDE_CODE_SESSION_ID" "{resolved executable}" session token --json` and use the `session_token` value. Use `session token`, not `session init`, for this mid-session recovery: `session init` deletes the Stop-hook cadence state file whenever it runs mid-session, while `session token` is resolve-only and touches no state files. `ONEBRAIN_HOOK_SESSION_ID` is the resolver's top-priority layer and applies the same sha256[..16] derivation the Stop hook applies to `CLAUDE_CODE_SESSION_ID`, so the recovered value provably equals the token the Stop hook incremented.
+   - **Claude, `CLAUDE_CODE_SESSION_ID` empty:** if the token is absent, do not run a recovery command; stop and report that the session identity is missing (the CLI would fall back to a terminal or process id that chats can share).
+   - **Claude, `CLAUDE_CODE_SESSION_ID` set:** if the token is absent, recover it with the resolve-only verb — run `ONEBRAIN_HOOK_SESSION_ID="$CLAUDE_CODE_SESSION_ID" "{resolved executable}" session token --json` and use the `session_token` value. Use `session token`, not `session init`, for this mid-session recovery: `session init` deletes the Stop-hook cadence state file whenever it runs mid-session, while `session token` is resolve-only and touches no state files. `ONEBRAIN_HOOK_SESSION_ID` is the resolver's top-priority layer and applies the same sha256[..16] derivation the Stop hook applies to `CLAUDE_CODE_SESSION_ID`, so the recovered value provably equals the token the Stop hook incremented.
 3. Glob checkpoint files (post-v2.4.0: checkpoints live in flat `[logs_folder]/checkpoint/` regardless of date):
    - **Match on the token, with NO date filter:** `[logs_folder]/checkpoint/*-{session_token}-checkpoint-*.md`
 
@@ -75,7 +76,7 @@ After Step 0b, continue to Step 1.
    > on the token alone is both sufficient and complete — and the cross-midnight case then needs no special
    > handling at all.
 4. If any found: **read every file** and extract its content. Every checkpoint must be fully incorporated during the review in Step 3 and reflected in the log written in Step 4 : not just used as background context. Checkpoints capture activity that may have been compressed out of current context; missing any of them means losing that history.
-5. Store the list of found checkpoint paths for use in Step 5. **Only paths that were read and incorporated go on this list.**
+5. Store the list of found checkpoint paths for use in Step 5, each with its `sha256` taken when you read it (same hash definition as Step 1b (a)). **Only paths that were read and incorporated go on this list.**
 
 If none found: continue normally.
 
@@ -186,8 +187,8 @@ Step (e) writes it; this step reads it. The marker locates the log; the list is 
 > numbering. So once step (g) empties a `{date}-{token}` group, a session that resumes **on the same day**
 > starts again at `01`. A numeric boundary of `through-10` would then read the fresh `01`–`03` as
 > `NN ≤ 10`, call them preserved, and delete them unread — the exact failure this step exists to prevent,
-> re-entered through the renumbering the step itself causes. (Observed 2026-07-21 in this vault: token
-> `4e57aeee` reached checkpoint `09`; /wrapup deleted the group, and the very next Stop hook reported
+> re-entered through the renumbering the step itself causes. (Observed in practice: a session
+> reached checkpoint `09`; /wrapup deleted the group, and the very next Stop hook reported
 > `01 since start` — the CLI emits "since start" only when its directory scan finds nothing.) A filename is
 > no safer: the reused name collides *exactly*. Only the content identifies the file.
 
@@ -573,7 +574,7 @@ For each target file with one or more assigned tasks:
 
 After the session log from Step 4 is written successfully, delete every checkpoint file path stored in Step 1.
 
-Guard: only delete AFTER confirming the session log write succeeded. Never delete before or during write. If an individual delete fails, skip it silently — stale checkpoints are cleaned up later by /doctor or by the next /wrapup.
+Guard: hash each file again right before deleting it, and delete it only if the hash matches the one stored in Step 1. A different hash means a new checkpoint reused the name; leave it, and leave any file you cannot hash. Only delete AFTER confirming the session log write succeeded. Never delete before or during write. If an individual delete fails, skip it silently — stale checkpoints are cleaned up later by /doctor or by the next /wrapup.
 
 > **Why direct delete (no `merged:` annotation):** A successfully written session log is itself the proof that the checkpoint content is preserved. Annotating the checkpoint with `merged: true` and then deleting it adds a write step that can fail and provides no recovery benefit — if the session log write succeeds, the checkpoint is safe to delete; if it fails, we never reach this step.
 

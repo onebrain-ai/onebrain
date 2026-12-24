@@ -12,7 +12,7 @@ Skills and INSTRUCTIONS.md use Claude Code tool names. When you encounter these,
 | `Skill` (invoke a skill) | Skills load natively — follow instructions directly |
 | `Agent` (dispatch sub-agent) | `spawn_agent`, then `wait_agent` when the result is required — see below |
 | `mcp__plugin_onebrain_search__*` | Use the matching search MCP tools when they appear in the capability/tool list; otherwise use the documented native fallback |
-| `/skill` in shared docs | Invoke as `$onebrain:skill` on Codex; keep `/skill` on Claude/Gemini |
+| `/skill` in shared docs | Invoke as `$onebrain:skill` on Codex; `/skill` on Claude; `/onebrain:skill` on Gemini, only for skills listed in `.gemini/commands/onebrain/` |
 
 ## Startup delivery and diagnosis
 
@@ -36,7 +36,7 @@ Hook metadata (session token, executable path) does not include the vault
 identity. Unless the identity itself was delivered, read it before the first
 substantive reply: resolve the agent folder from `onebrain.yml` (then legacy
 `vault.yml`, then the `05-agent` default), then read its `MEMORY.md`. If hook
-metadata is absent, also use the Codex fallback in `INSTRUCTIONS.md` Step 1,
+metadata is absent, also use the Codex fallback in `.claude/plugins/onebrain/references/session-identity.md`,
 keep checkpoint/wrapup writes disabled, and say so once. Retain an injected
 executable and session token exactly as given.
 

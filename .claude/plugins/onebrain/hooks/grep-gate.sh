@@ -43,7 +43,7 @@
 # read-hook.sh). The reason is agent-facing only; it is never shown to the
 # user.
 #
-# See INSTRUCTIONS.md "Search Cascade Grep Gate (PreToolUse Hook)" and
+# See references/hooks.md "Search Cascade Grep Gate (PreToolUse Hook)" and
 # skills/startup/SEARCH.md "The Cascade" for the full contract this hook
 # enforces.
 
