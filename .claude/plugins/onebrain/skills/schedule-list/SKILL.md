@@ -77,7 +77,7 @@ If `✗` entries are found:
 - Append a hint line below the table: `→ Run /schedule-add to re-register missing entries` (or for command-mode entries, `→ Re-run onebrain schedule register to re-emit the scheduler artifacts`)
 
 For error log detail:
-- For a skill whose newest record has `- **status:** ❌ exit N`, append: `→ /{skill} failed on its last run: see [logs_folder]/log/YYYY/MM/YYYY-MM-DD-{skill}.md`.
+- For a skill whose newest record has `- **status:** ❌ exit N` (a status line followed by `- **entry:**`, not one quoted in the output), append: `→ /{skill} failed on its last run: see [logs_folder]/log/YYYY/MM/YYYY-MM-DD-{skill}.md`.
 
 Note: auto-pause-on-failure (⏸ paused after 3 consecutive failures) is not yet implemented in the CLI. The marker file mechanism is planned for a future release. `/doctor` flags 3+ consecutive failed run records as CRITICAL — use that for failure monitoring.
 

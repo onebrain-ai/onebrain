@@ -96,7 +96,7 @@ CLI flags:
 | `--remove` | Remove all OneBrain schedules |
 | `--refresh` | Re-emit scheduler artifacts after a vault move |
 | `--resume <skill>` | Clear a skill's `.paused` marker (automatic pausing is not implemented) |
-| `--status` | Show registered schedules + run history |
-| `--test <skill>` | Manually invoke a scheduled skill once |
+| `--status` | Show registered schedules |
+| `--test <skill>` | Run a scheduled skill once, always on Claude; for another harness use `onebrain skill run --skill /<skill> --harness <harness>` |
 
 **Note:** OneBrain's scheduler is distinct from Claude Code's `/loop` (in-session) and `/schedule` (cloud-hosted). OneBrain runs locally and writes to your vault.

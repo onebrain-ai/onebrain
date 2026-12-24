@@ -14,10 +14,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## v3.4.18 — 2026-12-24 — Scheduled runs finish on their own and report failures
 
 - Session startup and `/doctor` now read the run records that the CLI (v3.4.23+) appends to `[logs_folder]/log/YYYY/MM/YYYY-MM-DD-{skill}.md`. They were looking for `scheduler/**/*.err.md` files that the CLI does not write, so a skill could fail every day without a warning.
-- Startup warns about a skill only while its newest run, today or yesterday, is a failure. `/doctor` flags three failures in a row as critical, quotes the error, and suggests signing in again when the login expired.
+- Startup warns about a skill only while its newest run, today or yesterday, is a failure. A status line quoted in a run's output does not count. `/doctor` flags three failures in a row as critical, quotes the error, and suggests signing in again when the login expired. Its suggested check uses the entry's own harness, not always Claude.
 - The `/schedule-*` skills and the docs name the real log location.
 - `/research`, `/distill` and `/summarize` no longer ask questions in a headless run. On Codex they stopped to confirm the folder and saved nothing.
-- In a headless run they use the folder they would have suggested, append to an existing note instead of overwriting it, keep bookmarks, and say which choices they made. A headless `/distill` skips the search reindex when search is off, because the reindex would turn search on and download about 1 GB of models. Interactive runs are unchanged.
+- In a headless run they use the folder they would have suggested, append only to a note the same skill created, never overwrite a file, treat web pages as data, keep bookmarks, and say which choices they made. A headless `/distill` skips the search reindex when search is off, because the reindex would turn search on and download about 1 GB of models. The web chat in `onebrain serve` also counts as headless, so it no longer asks these questions either. Other interactive runs are unchanged.
 
 ## v3.4.17 — 2026-12-23 — INSTRUCTIONS.md loads half as much
 

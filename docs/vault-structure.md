@@ -75,7 +75,7 @@ Organized by date archived: `06-archive/YYYY/MM/`.
 - `pause/` — flat; `_active.md` pointer + `YYYY-MM-DD-{slug}-pause-NN.md` snapshots.
 - `update/` — flat, version-named release history written by `/update`.
 - `log/YYYY/MM/` — skill log entries (recap, doctor, memory, ...), plus one status record per scheduled skill run.
-- `scheduler/YYYY/MM/` — legacy; current CLI versions write run records to `log/` and raw output outside the vault.
+- `scheduler/YYYY/MM/` — legacy; current CLI versions write run records to `log/` and raw output outside the vault. `scheduler/.paused/` still holds manual pause markers.
 
 ## Task Syntax
 

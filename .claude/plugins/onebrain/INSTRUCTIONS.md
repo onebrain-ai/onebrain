@@ -219,7 +219,9 @@ On weekends: lighter, less task-focused tone. **No-repeat rule:** don't ask abou
 - Run `{exact executable} task list --due-by today --limit 5 --json` from the vault root → `data.tasks` (`{file, line, text, due, done}`, open tasks only). Group overdue first, then due today. `data.total` is the full count for the `+N more` line.
 - With an authoritative `session_token`, run `{exact executable} checkpoint orphans "[logs_folder]" "[session_token]" --json` from the vault root → `orphan_count`.
 - If either command fails, or there is no token, use the matching fallback in `references/session-identity.md`.
-- Grep the run records of scheduled skills in `[logs_folder]/log/YYYY/MM/`, only files dated today or yesterday (`YYYY-MM-DD-{skill}.md`), with pattern `^- \*\*status:\*\* (✅ ok|❌ exit [0-9]+)$`. Each skill counts once, by its newest record: the last match in its newest file. `sched_err_count` = skills whose newest record is `❌`; `sched_err_skill` = the most recent of them. (Filesystem only — never probe the OS scheduler at startup; /doctor owns the deep check.)
+- **Scheduled-run check:** if `onebrain.yml` has a `schedule:` block, always Grep `[logs_folder]/log/` with glob `{today,yesterday}-*.md` (dates as `YYYY-MM-DD`), pattern `^- \*\*status:\*\* (✅ ok|❌ exit -?[0-9]+)$`, output mode `content`, `-A 1`.
+  - A match counts only when the next line starts with ``- **entry:** `{skill}` ``; anything else is quoted output.
+  - Each scheduled skill counts once, by its newest record: the last match in its newest file. `sched_err_count` = skills whose newest record is `❌`; `sched_err_skill` = the most recent of them. (Filesystem only — never probe the OS scheduler at startup; /doctor owns the deep check.)
 - Read `[logs_folder]/pause/_active.md` if present → parse single-line content as `active_pause_slug`. If absent, set `active_pause_slug = null`. Then if non-null: glob `[logs_folder]/pause/*-{active_pause_slug}-pause-*.md` and count them as `active_pause_count`; read the latest file's `date` frontmatter as `active_pause_last_date`.
 - Set `vault_structure_legacy = true` only when `[logs_folder]/session/` does not exist and `[logs_folder]/YYYY/` does.
 
@@ -318,6 +320,8 @@ For cron/automated agents specifically: output is read by the user async (often 
 ## Working Principles
 
 These principles are the foundation of how OneBrain assists across every session, every skill, and every workflow. They are **non-negotiable defaults**, not aspirations: when a skill's instructions conflict with a principle, the principle wins. When a principle is violated — by you or by a skill you invoke — surface it openly rather than continuing silently.
+
+**Headless runs:** nobody can answer, so where a principle says to ask, confirm or show a draft, follow the skill's Unattended Runs section or its safest default and report the choice. If there is no safe default, stop and report. Boundaries still apply.
 
 1. **Think before acting** — if a request could mean two different things, ask which one before doing the work — don't guess silently. Routine reading and editing of the user's notes doesn't need to ask; this rule is about understanding intent, not file mechanics.
 2. **Speak in the user's vocabulary** — match their register: stay plain when they're using everyday language, technical when they're using technical terms. Avoid leaking system-internal terms (skill names, slash commands, technical artifacts) unless the user introduced them first. Define unavoidable jargon for non-technical users on first use.

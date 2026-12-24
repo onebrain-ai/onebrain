@@ -17,11 +17,12 @@ Usage: `/distill [topic]`
 
 Before the first question, check whether this run is headless: `headless: true` in the session metadata, or `ONEBRAIN_HEADLESS=1` in the environment. If it is, nobody can answer, so never ask or wait for a reply. These rules replace every question below:
 
-- **No topic:** stop and report it; write no note.
+- **No topic, or an empty one:** stop and report it; write no note.
 - **More than 20 sources:** continue with all of them.
 - **Folder:** use the subfolder you would have suggested, and prefer one that already exists.
-- **Digest already exists:** choose Append, and leave its low-confidence lessons as they are. Never change or overwrite what is there.
-- **Search index:** skip Step 6 when `onebrain.yml` has neither `search.collection` nor `qmd_collection`. Search is off there, and a reindex would turn it on and download models.
+- **Existing digest:** look for this topic in all of `[knowledge_folder]/`, not only the chosen subfolder. Choose Append only for a note that has `source: /distill` in its frontmatter, and leave its existing text and low-confidence lessons as they are. Do not count that digest as a source. If the sources hold nothing new since its last update, add nothing to it, write the log entry, and say so.
+- **File name:** replace each of `/ \ : * ? " < > |` with `-` and drop leading dots, so the note stays inside the chosen folder. Compare names ignoring case. If the name is taken, add `(digest)`, then a number, until it is free. Never overwrite a file.
+- **Search index:** skip Step 6, and any other reindex, when `onebrain.yml` has neither `search.collection` nor `qmd_collection`. Search is off there, and a reindex would turn it on and download models.
 - **Finish:** in the output, say which choices you made without asking.
 
 ---
