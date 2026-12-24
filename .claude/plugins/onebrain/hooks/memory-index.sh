@@ -87,7 +87,7 @@ agent=$(LC_ALL=C awk '
 agent="${agent%/}"
 agent="${agent:-05-agent}"
 index="$dir/$agent/MEMORY-INDEX.md"
-look="Before acting on a message, list $agent/memory/ and open the files that matter for it. Tell the user once to run /doctor for the index."
+look="Before acting on a message, list $agent/memory/ and open the files that matter for it; skip any with status: deprecated. Tell the user once to run /doctor for the index."
 [ -f "$index" ] || nothing "$agent/MEMORY-INDEX.md does not exist. $look"
 
 # LC_ALL=C makes awk count bytes, which is never less than the character count.
@@ -121,12 +121,14 @@ look="Before acting on a message, list $agent/memory/ and open the files that ma
     }
     return p <= parts
   }
-  BEGIN { agent = ENVIRON["AGENT"]; F = 2; T = 3; S = 5 }
+  BEGIN { agent = ENVIRON["AGENT"]; F = 2; T = 3; S = 5; W = 6 }
   { gsub(/[\001-\037\177]/, " "); gsub(/  +/, " "); sub(/^ /, "") }
-  !/^\|/ { table = 0; next }
+  !/\|/ { table = 0; next }
+  # The outer pipes of a row are optional in Markdown.
+  { bare = !/^\|/; if (bare) $0 = "|" $0 }
   /^[-|: ]*$/ { next }
   {
-    gsub(/\\\|/, "\001"); $0 = hide_alias($0)
+    gsub(/\\\|/, "\001"); $0 = hide_alias($0); sub(/\| ?$/, "")
     cells = split($0, cell, "|")
     if (!/\[\[/) {
       f = t = s = 0
@@ -134,13 +136,14 @@ look="Before acting on a message, list $agent/memory/ and open the files that ma
         c = tolower(trim(cell[i]))
         if (c == "file") f = i; else if (c == "topics") t = i; else if (c == "status") s = i
       }
-      if (f && s) { F = f; T = t; S = s; table = 1 }
+      if (f && s) { F = f; T = t; S = s; W = cells; table = 1 }
       else if (table) bad++
       next
     }
+    if (bare && !table) next  # a sentence with a link and a pipe
     status = tolower(trim(cell[S]))
-    # A raw pipe in a cell moves the status to the right.
-    for (i = S + 1; !known(status) && i <= cells; i++)
+    # A raw pipe in a cell adds a cell and moves the status to the right.
+    for (i = S + 1; cells > W && !known(status) && i <= cells; i++)
       if (known(tolower(trim(cell[i])))) status = tolower(trim(cell[i]))
     if (status ~ /^(deprecated|archived|superseded)$/) next
 
@@ -149,7 +152,7 @@ look="Before acting on a message, list $agent/memory/ and open the files that ma
     file = substr(file, i + 2)
     if (i = index(file, "]]")) file = substr(file, 1, i - 1)
     sub(/[\001#].*$/, "", file); sub(/^.*\//, "", file); file = trim(file); sub(/\.md$/, "", file)
-    if (file == "" || length(file) > 200) { bad++; next }
+    if (file == "" || length(file) > 255) { bad++; next }
 
     list = ""; kept = 0
     if (T) {
@@ -194,6 +197,6 @@ look="Before acting on a message, list $agent/memory/ and open the files that ma
   failed=$?
 } 2>/dev/null
 [ "$failed" = 0 ] || nothing "$agent/MEMORY-INDEX.md could not be read. $look"
-[ -n "$out" ] || nothing "$agent/MEMORY-INDEX.md has no entries. If there are memory files: $look"
+[ -n "$out" ] || nothing "$agent/MEMORY-INDEX.md lists no active memory files. Files in $agent/memory/ are retired or not in the index."
 printf '%s\n' "$out"
 exit 0

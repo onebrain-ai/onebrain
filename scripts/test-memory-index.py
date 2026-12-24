@@ -78,7 +78,7 @@ for config, agent in (
         assert rows_of(run(vault(d, row("one", "a"), config, agent), "all")) == ["one: a"], config
 
 # No list is never silent for an agent. The hook speaks up only when memory files exist.
-for rows, config, why in (("", "folders:\n", "has no entries"), (row("one", "a"), None, "no onebrain.yml")):
+for rows, config, why in (("", "folders:\n", "lists no active memory files"), (row("one", "a"), None, "no onebrain.yml")):
     with tempfile.TemporaryDirectory() as d:
         root = vault(d, rows, config)
         for form in ("all", "check"):
@@ -111,18 +111,41 @@ with tempfile.TemporaryDirectory() as d:
                  + "  " + row("indented", "a") + row("raw-pipe", "a | b") + row("raw-pipe-old", "a | b", "deprecated")
                  + row("heading#part", "a") + row("bracketed", "[a, b]") + row("control", "a\x1b[31m\x07b")
                  + row("archived", "a", "Archived") + row("gone", "a", "superseded")
-                 + "| no-link | a | dev | active | x |\n" + row("", "a") + "\n| [not a row]\n")
+                 + row("described", "a", "", "Archived") + row("ก" * 70, "a")
+                 + "[[bare]] | a, b | dev | active | x\n" + "[[bare-old]] | a | dev | deprecated | x\n"
+                 + "| no-link | a | dev | active | x |\n" + row("", "a") + "\n| [not a row]\n\nSee [[other]] | not a row\n")
     text = run(root, "all")
     assert rows_of(text) == ["no-status: a", "odd-status: a", "alias: a, b", "indented: a", "raw-pipe: a", "heading: a",
-                             "bracketed: a, b", "control: a [31m b"], text
+                             "bracketed: a, b", "control: a [31m b", "described: a", "ก" * 70 + ": a", "bare: a, b"], text
+    assert "Before acting on a message, open `05-agent/memory/{name}.md` when its subject matters for that message; go by meaning" in text
     assert text.endswith("(2 more rows could not be read: see 05-agent/MEMORY-INDEX.md)\n"), text
     assert run(root, "hook", "1").endswith("(2 more rows could not be read: see 05-agent/MEMORY-INDEX.md)\n")
     assert "2 rows unreadable" in run(root, "check")
-    assert "8 files, topics included" in run(root, "check", ONEBRAIN_HEADLESS="1", ONEBRAIN_HOOK_BYPASS="1")
+    assert "11 files, topics included" in run(root, "check", ONEBRAIN_HEADLESS="1", ONEBRAIN_HOOK_BYPASS="1")
 
 with tempfile.TemporaryDirectory() as d:
-    root = vault(d, "| active | [[one]] | a, b |\n| deprecated | [[two]] | c |\n", header="| Status | File | Topics |\n")
+    root = vault(d, "| active | [[one]] | a, b |\n| deprecated | [[two]] | c |\n", header="Status | File | Topics\n")
     assert rows_of(run(root, "all")) == ["one: a, b"]
+
+# Outer pipes may differ between the header and the rows without moving a cell.
+with tempfile.TemporaryDirectory() as d:
+    root = vault(d, row("one", "a", "", "Archived"), header=HEADER.strip("| \n") + "\n")
+    assert rows_of(run(root, "all")) == ["one: a"]
+
+# Only unreadable rows is a problem; only retired rows is not.
+for rows, why in (("| no-link | a | dev | active | x |\n", "(1 more rows could not be read"),
+                  (row("old", "a", "deprecated"), "lists no active memory files")):
+    with tempfile.TemporaryDirectory() as d:
+        root = vault(d, rows)
+        (root / "05-agent/memory").mkdir()
+        (root / "05-agent/memory/old.md").write_text("x")
+        for args in (("all",), ("hook", "1")):
+            assert why in run(root, *args) and "/doctor" not in run(root, *args), run(root, *args)
+
+with tempfile.TemporaryDirectory() as d:
+    root = vault(d, row("one", "a"))
+    (root / "onebrain.yml").rename(root / "vault.yml")
+    assert rows_of(run(root, "all")) == ["one: a"]
 
 # One long row neither breaks the limit nor takes long, and no character is cut in half.
 with tempfile.TemporaryDirectory() as d:
@@ -133,6 +156,14 @@ with tempfile.TemporaryDirectory() as d:
     assert time.monotonic() - start < 2
     assert rows_of(text) == ["ascii: " + "x" * 200 + "...", "thai: " + "ก" * 66 + "...", "spaces: a b", "last: z"], text
     assert "(1 more rows could not be read" in text
+
+# A long folder name counts against the limit too.
+with tempfile.TemporaryDirectory() as d:
+    folder = "/".join(["ก" * 60] * 3)
+    root = vault(d, "".join(row(f"memory-file-name-number-{i:04d}", "ปฏิทิน, two, three") for i in range(2000)),
+                 f"folders:\n  agent: {folder}\n", folder)
+    sizes = [len(run(root, "hook", str(p)).encode("utf-8")) for p in (1, 2, 3)]
+    assert all(8000 < size < HOOK_LIMIT for size in sizes), sizes
 
 # A nested vault: the agent's working directory decides for `all`, the session's project for the hook.
 with tempfile.TemporaryDirectory() as d:
@@ -153,6 +184,8 @@ for count, topics, complete in ((273, True, True), (330, True, True), (700, Fals
         want = [n + ": ปฏิทิน, topic two, topic three" for n in names]
         assert got == (want if topics else names)[:len(got)], count
         assert run(root, "hook", "4") == ""
+        last = sum(map(bool, parts))
+        assert all(f" Part {i} of {last}.\n" in p for i, p in enumerate(parts, 1) if p)
         assert ("Topics are left out" in parts[0]) != topics
         assert (len(got) == count) == complete, (count, len(got))
         if not complete:
