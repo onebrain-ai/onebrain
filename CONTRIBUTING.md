@@ -171,9 +171,9 @@ Design scheduled skills to be self-contained: read state, produce output, write 
 
 ### Output
 
-Scheduled output writes to `[logs_folder]/scheduler/YYYY/MM/YYYY-MM-DD-{skill}.md`. Multi-run/day: append a `## HH:MM (scheduled|manual)` section to the same file.
+A scheduled skill appends its output to `[logs_folder]/log/YYYY/MM/YYYY-MM-DD-{skill}.md` (see `skills/_shared/audit-log-format.md`). When the run ends, the CLI appends its own record to the same file: a `## HH:MM · {skill}` heading, then status, duration and the end of the output.
 
-Errors write to `[logs_folder]/scheduler/YYYY/MM/YYYY-MM-DD-{skill}.err.md` (only created on failure). 3 consecutive `.err.md` without a success in between → `/doctor` flags the schedule as CRITICAL. Automatic pausing is not implemented.
+A failed run has `- **status:** ❌ exit N` in that record. 3 failures in a row → `/doctor` flags the schedule as CRITICAL. Automatic pausing is not implemented.
 
 ### One-shot vs recurring
 

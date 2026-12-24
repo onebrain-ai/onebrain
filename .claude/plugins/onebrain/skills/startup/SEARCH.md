@@ -56,12 +56,12 @@ Without embeddings, `mcp__plugin_onebrain_search__query` uses BM25 keyword searc
 
 ## Index Maintenance
 
-Whenever you add, edit, or delete any file in the vault, check first whether the search tools are available by looking for `mcp__plugin_onebrain_search__query` in your tool list. If they are available, immediately run:
+Whenever you add, edit, or delete any file in the vault, check first whether the search tools are available by looking for `mcp__plugin_onebrain_search__query` in your tool list. If they are available and `onebrain.yml` sets `search.collection` (or the legacy `qmd_collection`), immediately run:
 
 ```
 onebrain search reindex
 ```
 
-This triggers a background reindex. The command reads `search.collection` from onebrain.yml (falling back to the legacy top-level `qmd_collection` when unset) and exits silently if the search index is not installed or the collection is not set. It is fire-and-forget — no need to wait for it to complete.
+This triggers a background reindex. The command reads `search.collection` from onebrain.yml (falling back to the legacy top-level `qmd_collection` when unset). Do not run it when neither is set: search is off there, and the command would turn it on and download models. It is fire-and-forget — no need to wait for it to complete.
 
 For the narrower freshness-gap case handled inline during the cascade (step 6 above), prefer `onebrain search reindex --pending-only` — it's the same fire-and-forget contract but scoped to unembedded/pending docs rather than a full reindex.

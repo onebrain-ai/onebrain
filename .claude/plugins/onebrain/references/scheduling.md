@@ -79,6 +79,6 @@ Skill arguments declared in `onebrain.yml` (`args: { query: open-decisions }`) a
 
 Permissions: scheduler runs with pre-allowed tools in `.claude/settings.json` `permissions.allow`. Avoid `--dangerously-skip-permissions` except for verified-safe contexts.
 
-Error recovery: skill failure writes to `[logs_folder]/scheduler/YYYY/MM/YYYY-MM-DD-{skill}.err.md`. 3 consecutive failures → `/doctor` flags it as CRITICAL. Manual recovery (planned): create a `.paused` marker file; resume via `onebrain schedule register --resume <skill>`. (Note: auto-pause-on-failure is not yet implemented; the CLI only honors the marker if a future hook or manual action creates it.)
+Error recovery: every skill run, failed or not, appends a record to `[logs_folder]/log/YYYY/MM/YYYY-MM-DD-{skill}.md` with `- **status:** ✅ ok` or `- **status:** ❌ exit N`. Session startup warns when a skill's newest run since yesterday failed; 3 consecutive failures → `/doctor` flags it as CRITICAL. Command-mode entries leave no record; `/doctor` asks the OS scheduler about those. Manual recovery (planned): create a `.paused` marker file; resume via `onebrain schedule register --resume <skill>`. (Note: auto-pause-on-failure is not yet implemented; the CLI only honors the marker if a future hook or manual action creates it.)
 
 One-shot entries (those with `at:` instead of `cron:`) fire once, then the launchd plist self-deletes via an embedded shell wrapper. If the plist remains on disk after its timestamp passed, `/doctor` flags it as an expired one-shot to clean up.
