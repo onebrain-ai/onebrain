@@ -162,7 +162,7 @@ schedulable: false
 
 Scheduled skills run via `onebrain skill run --vault {VAULT} --skill {SKILL} --harness {HARNESS}`. The session has:
 
-- `onebrain.yml`, `MEMORY.md` and the SessionStart metadata. The rest of startup is skipped, so run `hooks/memory-index.sh all`, or read `MEMORY-INDEX.md`, if the skill needs it
+- `onebrain.yml`, `MEMORY.md` and the SessionStart metadata. The rest of startup is skipped, so run `bash .claude/plugins/onebrain/hooks/memory-index.sh all`, or read `MEMORY-INDEX.md`, if the skill needs it
 - Tool access per `settings.json` `permissions.allow`
 - No prior conversation history
 - No interactive user input
@@ -350,7 +350,7 @@ If any condition fails → write to `memory/` with `type: behavioral` instead.
 Skills that surface past information must search memory layers in this priority order — stop as soon as a confident answer is found:
 
 1. `[agent_folder]/MEMORY.md` — always in context; check here first
-2. `[agent_folder]/memory/` — pick relevant files by meaning from the compact memory index (`hooks/memory-index.sh all` prints it), then read them; fall back to the search cascade if nothing fits
+2. `[agent_folder]/memory/` — pick relevant files by meaning from the compact memory index (`bash .claude/plugins/onebrain/hooks/memory-index.sh all` prints it), then read them; fall back to the search cascade if nothing fits
 3. `[logs_folder]/` — grep session logs for past decisions and discussions
 
 ### MEMORY-INDEX.md Sync Rules

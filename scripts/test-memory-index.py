@@ -12,6 +12,7 @@ SCRIPT = ROOT / ".claude/plugins/onebrain/hooks/memory-index.sh"
 HOOK_LIMIT = 10_000  # Claude Code replaces longer hook output with a preview.
 HEADER = "| File | Topics | Type | Status | Description |\n"
 NO_LIST = "No compact memory index: "
+assert "$(LC_ALL=" not in SCRIPT.read_text(encoding="utf-8").replace("`$(LC_ALL=C awk ...)`", ""), "crashes at random on Homebrew bash 5.3"
 AWK = os.environ.get("TEST_AWK")  # directory whose `awk` is used instead of the system one
 
 
@@ -72,6 +73,9 @@ for config, agent in (
     ("folders: {inbox: in, agent: brain, logs: out}\n", "brain"),
     ('folders: { agent: "my, agent" }\n', "my, agent"),
     ("folders:\n  agent: brain/\n", "brain"),
+    ("folders:\n  agent: 'Kai''s Brain'  # it's mine\n", "Kai's Brain"),
+    ('folders:\n  "agent" : "a \\"b\\" c"\n', 'a "b" c'),
+    ('folders: {"inbox": "in", "agent": "brain"}\n', "brain"),
     ("other:\n  agent: no\n", "05-agent"),
 ):
     with tempfile.TemporaryDirectory() as d:
@@ -92,7 +96,9 @@ with tempfile.TemporaryDirectory() as d:
     (broken / "awk").write_text("#!/bin/sh\nexit 2\n")
     (broken / "awk").chmod(0o755)
     path = str(broken) + os.pathsep + os.environ["PATH"]
-    assert "could not be read. " in run(root, "all", PATH=path)
+    assert "onebrain.yml could not be read. " in run(root, "all", PATH=path)
+    (broken / "awk").write_text('#!/bin/sh\ncase "$*" in *MEMORY-INDEX.md) exit 2;; esac\n')
+    assert "MEMORY-INDEX.md could not be read. " in run(root, "all", PATH=path)
     assert run(root, "hook", "1", PATH=path) == ""
     (root / "05-agent/memory").mkdir()
     (root / "05-agent/memory/one.md").write_text("x")
@@ -101,6 +107,7 @@ with tempfile.TemporaryDirectory() as d:
     for args in (("all",), ("hook", "1")):
         text = run(root, *args)
         assert text.startswith(NO_LIST) and "does not exist. " in text and "list 05-agent/memory/" in text, text
+        assert "skip any with status: deprecated, archived or superseded" in text, text
     assert run(root, "hook", "2") == run(root, "hook", "1", ONEBRAIN_HEADLESS="1") == ""
     (root / "05-agent/memory/one.md").unlink()
     assert run(root, "hook", "1") == ""
@@ -112,16 +119,18 @@ with tempfile.TemporaryDirectory() as d:
                  + row("heading#part", "a") + row("bracketed", "[a, b]") + row("control", "a\x1b[31m\x07b")
                  + row("archived", "a", "Archived") + row("gone", "a", "superseded")
                  + row("described", "a", "", "Archived") + row("ก" * 70, "a")
+                 + row("shifted", "a | b", "", "Archived")
                  + "[[bare]] | a, b | dev | active | x\n" + "[[bare-old]] | a | dev | deprecated | x\n"
+                 + "[[alone]]\n[[after]] | a | dev | active | x\n[[note]] in a sentence\n"
                  + "| no-link | a | dev | active | x |\n" + row("", "a") + "\n| [not a row]\n\nSee [[other]] | not a row\n")
     text = run(root, "all")
     assert rows_of(text) == ["no-status: a", "odd-status: a", "alias: a, b", "indented: a", "raw-pipe: a", "heading: a",
-                             "bracketed: a, b", "control: a [31m b", "described: a", "ก" * 70 + ": a", "bare: a, b"], text
+                             "bracketed: a, b", "control: a [31m b", "described: a", "ก" * 70 + ": a", "shifted: a", "bare: a, b", "alone", "after: a"], text
     assert "Before acting on a message, open `05-agent/memory/{name}.md` when its subject matters for that message; go by meaning" in text
-    assert text.endswith("(2 more rows could not be read: see 05-agent/MEMORY-INDEX.md)\n"), text
-    assert run(root, "hook", "1").endswith("(2 more rows could not be read: see 05-agent/MEMORY-INDEX.md)\n")
-    assert "2 rows unreadable" in run(root, "check")
-    assert "11 files, topics included" in run(root, "check", ONEBRAIN_HEADLESS="1", ONEBRAIN_HOOK_BYPASS="1")
+    assert text.endswith("(3 more rows could not be read: see 05-agent/MEMORY-INDEX.md)\n"), text
+    assert run(root, "hook", "1").endswith("(3 more rows could not be read: see 05-agent/MEMORY-INDEX.md)\n")
+    assert "3 rows unreadable" in run(root, "check")
+    assert "14 files, topics included" in run(root, "check", ONEBRAIN_HEADLESS="1", ONEBRAIN_HOOK_BYPASS="1")
 
 with tempfile.TemporaryDirectory() as d:
     root = vault(d, "| active | [[one]] | a, b |\n| deprecated | [[two]] | c |\n", header="Status | File | Topics\n")
@@ -141,6 +150,8 @@ for rows, why in (("| no-link | a | dev | active | x |\n", "(1 more rows could n
         (root / "05-agent/memory/old.md").write_text("x")
         for args in (("all",), ("hook", "1")):
             assert why in run(root, *args) and "/doctor" not in run(root, *args), run(root, *args)
+        if "more rows" in why:
+            assert run(root, "check") == "Memory index: 0 files, topics included, 0 files not listed, 1 rows unreadable.\n"
 
 with tempfile.TemporaryDirectory() as d:
     root = vault(d, row("one", "a"))

@@ -20,6 +20,9 @@
 # not run the startup steps.
 
 set -u
+# Makes awk count bytes, which is never less than the character count. Set once
+# here: Homebrew bash 5.3 on macOS sometimes crashes on `$(LC_ALL=C awk ...)`.
+export LC_ALL=C
 
 mode="${1:-all}"
 part="${2:-1}"
@@ -35,8 +38,11 @@ fi
 nothing() {
   if [ "$mode" = "hook" ]; then
     [ "$part" = 1 ] && [ -n "${agent:-}" ] || exit 0
-    set -- "$1" "$dir/$agent/memory/"*.md
-    [ -f "$2" ] || exit 0
+    found=""
+    for file in "$dir/$agent/memory/"*.md; do
+      if [ -f "$file" ]; then found=1; break; fi
+    done
+    [ -n "$found" ] || exit 0
   fi
   printf 'No compact memory index: %s\n' "$1"
   exit 0
@@ -62,12 +68,19 @@ project="${CLAUDE_PROJECT_DIR:-$here}"
 if [ "$mode" = "hook" ]; then first="$project"; second="$here"; else first="$here"; second="$project"; fi
 find_vault "$first" || find_vault "$second" || nothing "no onebrain.yml here or in a parent folder."
 
-agent=$(LC_ALL=C awk '
-  function value(s, inline,   quote) {
+agent=$(awk '
+  function value(s, inline,   quote, c, out) {
     sub(/^[ \t]+/, "", s); quote = substr(s, 1, 1)
     if (quote == "\"" || quote == "\047") {
-      s = substr(s, 2)
-      return index(s, quote) ? substr(s, 1, index(s, quote) - 1) : s
+      for (s = substr(s, 2); s != ""; s = substr(s, 2)) {
+        c = substr(s, 1, 1)
+        if (c == quote) {
+          if (quote == "\"" || substr(s, 2, 1) != quote) break
+          s = substr(s, 2)  # two single quotes stand for one
+        } else if (c == "\\" && quote == "\"") { s = substr(s, 2); c = substr(s, 1, 1) }
+        out = out c
+      }
+      return out
     }
     if (inline) sub(/[,}].*$/, "", s)
     if (quote == "#") return ""
@@ -77,23 +90,24 @@ agent=$(LC_ALL=C awk '
   NR == 1 { sub(/^\357\273\277/, "") }
   { sub(/\r$/, "") }
   /^folders:[ \t]*\{/ {
-    if (match($0, /[{,][ \t]*agent:/)) print value(substr($0, RSTART + RLENGTH), 1)
+    if (match($0, /[{,][ \t]*["\047]?agent["\047]?[ \t]*:/)) print value(substr($0, RSTART + RLENGTH), 1)
     exit
   }
   /^folders:/ { inside = 1; next }
   /^[^ \t#]/  { inside = 0 }
-  inside && /^[ \t]+agent:/ { sub(/^[ \t]+agent:/, ""); print value($0, 0); exit }
+  inside && /^[ \t]+["\047]?agent["\047]?[ \t]*:/ { sub(/^[^:]*:/, ""); print value($0, 0); exit }
   ' "$config" 2>/dev/null)
+unread_config=$?
 agent="${agent%/}"
 agent="${agent:-05-agent}"
 index="$dir/$agent/MEMORY-INDEX.md"
-look="Before acting on a message, list $agent/memory/ and open the files that matter for it; skip any with status: deprecated. Tell the user once to run /doctor for the index."
+look="Before acting on a message, list $agent/memory/ and open the files that matter for it; skip any with status: deprecated, archived or superseded. Tell the user once to run /doctor for the index."
+[ "$unread_config" = 0 ] || nothing "$(basename "$config") could not be read. $look"
 [ -f "$index" ] || nothing "$agent/MEMORY-INDEX.md does not exist. $look"
 
-# LC_ALL=C makes awk count bytes, which is never less than the character count.
 # The folder goes through the environment because awk -v would expand backslashes.
 {
-  out=$(AGENT="$agent" LC_ALL=C awk -v mode="$mode" -v part="$part" -v parts="$PARTS" -v budget="$BUDGET" '
+  out=$(AGENT="$agent" awk -v mode="$mode" -v part="$part" -v parts="$PARTS" -v budget="$BUDGET" '
   function trim(s) { sub(/^ /, "", s); sub(/ $/, "", s); return s }  # spaces are already single
   # Cuts s to max bytes without splitting a UTF-8 character.
   function clip(s, max) {
@@ -123,7 +137,12 @@ look="Before acting on a message, list $agent/memory/ and open the files that ma
   }
   BEGIN { agent = ENVIRON["AGENT"]; F = 2; T = 3; S = 5; W = 6 }
   { gsub(/[\001-\037\177]/, " "); gsub(/  +/, " "); sub(/^ /, "") }
-  !/\|/ { table = 0; next }
+  # A row may hold the file link alone. A blank line or a heading ends the table.
+  !/\|/ && !(table && /^\[\[[^][]*\]\] ?$/) {
+    if (table && /\[\[/) bad++
+    if (/^$|^#/) table = 0
+    next
+  }
   # The outer pipes of a row are optional in Markdown.
   { bare = !/^\|/; if (bare) $0 = "|" $0 }
   /^[-|: ]*$/ { next }
@@ -143,7 +162,7 @@ look="Before acting on a message, list $agent/memory/ and open the files that ma
     if (bare && !table) next  # a sentence with a link and a pipe
     status = tolower(trim(cell[S]))
     # A raw pipe in a cell adds a cell and moves the status to the right.
-    for (i = S + 1; cells > W && !known(status) && i <= cells; i++)
+    for (i = S + 1; !known(status) && i <= S + cells - W; i++)
       if (known(tolower(trim(cell[i])))) status = tolower(trim(cell[i]))
     if (status ~ /^(deprecated|archived|superseded)$/) next
 
@@ -183,7 +202,7 @@ look="Before acting on a message, list $agent/memory/ and open the files that ma
     if (names) pack(short)
     for (i = 1; i <= n; i++) if (where[i] > parts) missing++
     if (mode == "check") {
-      print "Memory index: " n " files, topics " (names ? "left out" : "included") ", " missing + 0 " files not listed, " bad + 0 " rows unreadable."
+      print "Memory index: " n + 0 " files, topics " (names ? "left out" : "included") ", " missing + 0 " files not listed, " bad + 0 " rows unreadable."
       exit
     }
     last = n && where[n] < parts ? where[n] : (n ? parts : 1)
