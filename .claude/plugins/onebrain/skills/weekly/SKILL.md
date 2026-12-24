@@ -12,6 +12,17 @@ Best run on Friday afternoon or over the weekend.
 
 ---
 
+## Unattended Runs
+
+Before the first question, check whether this run is headless: `headless: true` in the session metadata, or `ONEBRAIN_HEADLESS=1` in the environment. If it is, nobody can answer, so never ask or wait for a reply. These rules replace every question below:
+
+- **Reflection questions (Step 5):** skip them.
+- **Intentions (Step 6):** set none and create no tasks. Under "Intentions for Next Week" in the log, write that none were set, then up to 3 suggestions taken from the open threads, marked as suggestions. `intentions_set` is `0`.
+- **Memory (Step 7):** save nothing. List a pattern worth keeping under "Notes & Insights" instead.
+- **Finish:** always write the weekly log (Step 8), then say what was skipped and that running `/weekly` in a live session sets the intentions.
+
+---
+
 ## Step 1: Identify This Week's Sessions
 
 Determine the current week's date range (Mon–Sun).

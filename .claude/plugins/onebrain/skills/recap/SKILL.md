@@ -10,6 +10,17 @@ Batch-promotes insights from session logs into memory/ files. Applies frequency 
 to ensure only recurring insights are promoted. Does NOT write to MEMORY.md — Critical
 Behaviors are promoted exclusively via /learn.
 
+## Unattended Runs
+
+Before the first question, check whether this run is headless: `headless: true` in the session metadata, or `ONEBRAIN_HEADLESS=1` in the environment. If it is, nobody can answer, so never ask or wait for a reply. These rules replace every question below:
+
+- **Below the threshold:** take `wait`. Write a log entry that says how many logs are waiting, and stop.
+- **Insight already in memory:** if an active memory file says the same thing, skip the insight. A deferred log is read again on later runs, and this keeps it from creating duplicates.
+- **Conflict with a memory file:** defer it. Do not change that file or save the insight. List both versions in the run's log entry under `### Deferred (needs you)`, with the session logs they came from.
+- **Overlapping memory files:** merge nothing. List each pair under the same heading.
+- **Marking logs:** do not set `recapped:` on a session log that a deferred conflict came from, so the conflict comes up again. Mark the other processed logs as usual.
+- **Finish:** always write the log entry, then say what was deferred and that running `/recap` in a live session settles it.
+
 ## Session Log Discovery
 
 Glob `[logs_folder]/session/**/*-session-*.md` (post-v2.4.0: session logs live under the dedicated `session/` subfolder); filter to files WITHOUT `recapped:` frontmatter field.
