@@ -213,7 +213,7 @@ Ddd · DD Mon YYYY · HH:MM
 On weekends: lighter, less task-focused tone. **No-repeat rule:** don't ask about facts already in context.
 
 **Step 3 — After greeting (run all in parallel):**
-- **Memory index:** Claude Code injects a compact one at session start ("OneBrain memory index, compact": file names with their first topics). If it is not in context, run `bash .claude/plugins/onebrain/hooks/memory-index.sh all` from the vault root; read `[agent_folder]/MEMORY-INDEX.md` only if that fails. No output means there are no memory files.
+- **Memory index:** Claude Code injects a compact one at session start ("OneBrain memory index, compact": file names with their first topics). If it is not in context, or a part of it is missing, run `bash .claude/plugins/onebrain/hooks/memory-index.sh all` from the vault root. If that prints no list, read `[agent_folder]/MEMORY-INDEX.md` or list `[agent_folder]/memory/`; never take a missing list to mean there is no memory.
 - Open a `memory/` file only when its subject matters for the user's first message. A generic greeting must not pull memory into context.
 - Glob `[inbox_folder]/*.md` → count files as `inbox_count`
 - Run `{exact executable} task list --due-by today --limit 5 --json` from the vault root → `data.tasks` (`{file, line, text, due, done}`, open tasks only). Group overdue first, then due today. `data.total` is the full count for the `+N more` line.
@@ -253,7 +253,7 @@ Then append a hint line, adapted to the user's language. Example:
 
 ### Per-Turn Relevance Check
 
-Before you act on each new user message, check it against the compact memory index already in context. Go by meaning, in any language, not by exact words.
+Before you act on each new user message, check it against the compact memory index. If the index is not in context, as in a resumed older session, get it as in Step 3. Go by meaning, in any language, not by exact words. The index is not sent again after a change, so count memory files written or retired in this session yourself.
 Read each `[agent_folder]/memory/` file that matters for the task and is not loaded yet, usually no more than 3, then respond. Most short replies need none.
 
 When a file is lazy-loaded mid-session, wrap content in fence:

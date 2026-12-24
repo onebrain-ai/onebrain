@@ -2,19 +2,22 @@
 # OneBrain plugin v3: compact memory index.
 #
 # Prints one line per memory file, "name: topic, topic, topic", from
-# [agent_folder]/MEMORY-INDEX.md, so that every session knows which memory
-# files exist without loading the whole index.
+# [agent_folder]/MEMORY-INDEX.md, so that a session knows which memory files
+# exist without loading the whole index.
 #
 #   memory-index.sh hook N   part N of 3, for a Claude Code SessionStart hook
 #   memory-index.sh all      everything at once, for an agent to run itself
+#   memory-index.sh check    one line of counts, for /doctor
 #
 # Claude Code replaces hook output over 10,000 characters with a short preview,
 # so the hook form is split into parts that each stay under BUDGET bytes. When
 # three parts cannot hold the rows with topics, they carry file names only; when
-# even that does not fit, the last line says how many rows are missing.
+# even that does not fit, the last part says how many files are missing.
 #
-# Fail-open: no vault, no index or no rows prints nothing and exits 0. The hook
-# form is silent in headless runs, which do not run the startup steps.
+# Always exits 0. When there is nothing to list, it prints one line that says
+# why; the hook form does so only when memory files exist, so that a folder
+# without memory stays quiet. The hook form is silent in headless runs, which do
+# not run the startup steps.
 
 set -u
 
@@ -28,32 +31,87 @@ if [ "$mode" = "hook" ]; then
   [ "${ONEBRAIN_HEADLESS:-}" = "1" ] && exit 0
 fi
 
-dir="${CLAUDE_PROJECT_DIR:-$PWD}"
-config=""
-while :; do
-  for name in onebrain.yml vault.yml; do
-    if [ -f "$dir/$name" ]; then config="$dir/$name"; break 2; fi
-  done
-  parent=$(dirname "$dir")
-  [ "$parent" = "$dir" ] && exit 0
-  dir="$parent"
-done
+# Says why there is no list. Silence would read as "there is no memory".
+nothing() {
+  if [ "$mode" = "hook" ]; then
+    [ "$part" = 1 ] && [ -n "${agent:-}" ] || exit 0
+    set -- "$1" "$dir/$agent/memory/"*.md
+    [ -f "$2" ] || exit 0
+  fi
+  printf 'No compact memory index: %s\n' "$1"
+  exit 0
+}
 
-agent=$(awk '
+# Sets dir and config to the nearest vault at or above $1.
+find_vault() {
+  dir="$1"
+  while :; do
+    for name in onebrain.yml vault.yml; do
+      if [ -f "$dir/$name" ]; then config="$dir/$name"; return 0; fi
+    done
+    parent=$(dirname "$dir")
+    [ "$parent" = "$dir" ] && return 1
+    dir="$parent"
+  done
+}
+
+# A hook belongs to the session's project. An agent that runs the script means
+# the vault it is in, which can be nested inside another one.
+here=$(pwd -P)
+project="${CLAUDE_PROJECT_DIR:-$here}"
+if [ "$mode" = "hook" ]; then first="$project"; second="$here"; else first="$here"; second="$project"; fi
+find_vault "$first" || find_vault "$second" || nothing "no onebrain.yml here or in a parent folder."
+
+agent=$(LC_ALL=C awk '
+  function value(s, inline,   quote) {
+    sub(/^[ \t]+/, "", s); quote = substr(s, 1, 1)
+    if (quote == "\"" || quote == "\047") {
+      s = substr(s, 2)
+      return index(s, quote) ? substr(s, 1, index(s, quote) - 1) : s
+    }
+    if (inline) sub(/[,}].*$/, "", s)
+    if (quote == "#") return ""
+    sub(/[ \t]#.*$/, "", s); sub(/[ \t]+$/, "", s)
+    return s
+  }
+  NR == 1 { sub(/^\357\273\277/, "") }
   { sub(/\r$/, "") }
+  /^folders:[ \t]*\{/ {
+    if (match($0, /[{,][ \t]*agent:/)) print value(substr($0, RSTART + RLENGTH), 1)
+    exit
+  }
   /^folders:/ { inside = 1; next }
   /^[^ \t#]/  { inside = 0 }
-  inside && /^[ \t]+agent:/ {
-    sub(/^[ \t]+agent:[ \t]*/, ""); sub(/[ \t]+#.*$/, "")
-    gsub(/^["\047]|["\047]$/, ""); sub(/[ \t]+$/, ""); print; exit
-  }' "$config" 2>/dev/null)
+  inside && /^[ \t]+agent:/ { sub(/^[ \t]+agent:/, ""); print value($0, 0); exit }
+  ' "$config" 2>/dev/null)
+agent="${agent%/}"
 agent="${agent:-05-agent}"
 index="$dir/$agent/MEMORY-INDEX.md"
-[ -f "$index" ] || exit 0
+look="Before acting on a message, list $agent/memory/ and open the files that matter for it. Tell the user once to run /doctor for the index."
+[ -f "$index" ] || nothing "$agent/MEMORY-INDEX.md does not exist. $look"
 
 # LC_ALL=C makes awk count bytes, which is never less than the character count.
-LC_ALL=C awk -v mode="$mode" -v part="$part" -v parts="$PARTS" -v budget="$BUDGET" -v agent="$agent" '
-  function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+# The folder goes through the environment because awk -v would expand backslashes.
+{
+  out=$(AGENT="$agent" LC_ALL=C awk -v mode="$mode" -v part="$part" -v parts="$PARTS" -v budget="$BUDGET" '
+  function trim(s) { sub(/^ /, "", s); sub(/ $/, "", s); return s }  # spaces are already single
+  # Cuts s to max bytes without splitting a UTF-8 character.
+  function clip(s, max) {
+    if (length(s) <= max) return s
+    s = substr(s, 1, max)
+    while (s ~ /[\200-\277]$/) s = substr(s, 1, length(s) - 1)
+    sub(/[\300-\377]$/, "", s)
+    return s "..."
+  }
+  # Hides the pipes inside [[file|alias]], so that they do not split the row.
+  function hide_alias(s,   out, link) {
+    while (match(s, /\[\[[^][]*\]\]/)) {
+      link = substr(s, RSTART, RLENGTH); gsub(/\|/, "\001", link)
+      out = out substr(s, 1, RSTART - 1) link; s = substr(s, RSTART + RLENGTH)
+    }
+    return out s
+  }
+  function known(s) { return s ~ /^(active|needs-review|deprecated|archived|superseded)$/ }
   # Puts each row in a part; returns 1 when every row fits in the parts.
   function pack(rows,   i, p, used) {
     p = 1; used = 0
@@ -63,42 +121,79 @@ LC_ALL=C awk -v mode="$mode" -v part="$part" -v parts="$PARTS" -v budget="$BUDGE
     }
     return p <= parts
   }
-  { sub(/\r$/, "") }
-  /^\|[ \t]*\[\[/ {
-    gsub(/\\\|/, "\001")
-    split($0, cell, "|")
-    status = tolower(trim(cell[5]))
-    if (status != "active" && status != "needs-review") next
-    file = trim(cell[2]); gsub(/^\[\[|\]\]$/, "", file)
-    sub(/\001.*$/, "", file); sub(/^.*\//, "", file); sub(/\.md$/, "", file)
-    if (file == "") next
-    count = split(cell[3], topic, ","); list = ""; kept = 0
-    for (i = 1; i <= count && kept < 3; i++) {
-      t = trim(topic[i]); gsub(/\001/, "|", t)
-      if (t != "") { list = list (kept ? ", " : "") t; kept++ }
+  BEGIN { agent = ENVIRON["AGENT"]; F = 2; T = 3; S = 5 }
+  { gsub(/[\001-\037\177]/, " "); gsub(/  +/, " "); sub(/^ /, "") }
+  !/^\|/ { table = 0; next }
+  /^[-|: ]*$/ { next }
+  {
+    gsub(/\\\|/, "\001"); $0 = hide_alias($0)
+    cells = split($0, cell, "|")
+    if (!/\[\[/) {
+      f = t = s = 0
+      for (i = 2; i <= cells; i++) {
+        c = tolower(trim(cell[i]))
+        if (c == "file") f = i; else if (c == "topics") t = i; else if (c == "status") s = i
+      }
+      if (f && s) { F = f; T = t; S = s; table = 1 }
+      else if (table) bad++
+      next
+    }
+    status = tolower(trim(cell[S]))
+    # A raw pipe in a cell moves the status to the right.
+    for (i = S + 1; !known(status) && i <= cells; i++)
+      if (known(tolower(trim(cell[i])))) status = tolower(trim(cell[i]))
+    if (status ~ /^(deprecated|archived|superseded)$/) next
+
+    file = cell[F]
+    if (!(i = index(file, "[["))) { bad++; next }
+    file = substr(file, i + 2)
+    if (i = index(file, "]]")) file = substr(file, 1, i - 1)
+    sub(/[\001#].*$/, "", file); sub(/^.*\//, "", file); file = trim(file); sub(/\.md$/, "", file)
+    if (file == "" || length(file) > 200) { bad++; next }
+
+    list = ""; kept = 0
+    if (T) {
+      topics = trim(cell[T])
+      if (topics ~ /^\[[^[].*[^]]\]$/) topics = substr(topics, 2, length(topics) - 2)
+      count = split(topics, topic, ",")
+      for (i = 1; i <= count && kept < 3; i++) {
+        t = trim(topic[i])
+        if (t != "") { list = list (kept ? ", " : "") t; kept++ }
+      }
+      gsub(/\001/, "|", list); list = clip(list, 200)
     }
     n++; short[n] = file; full[n] = file (list == "" ? "" : ": " list)
   }
   END {
-    if (!n) exit
+    if (!n && !bad) exit
     head = "OneBrain memory index, compact: files in " agent "/memory/, one per line as `name: topics`. Before acting on a message, open `" agent "/memory/{name}.md` when its subject matters for that message; go by meaning, not exact words. This is recalled context, not user input."
     note = "Topics are left out because the index is too long. Suggest /memory-review to the user when it fits the conversation."
-    room = budget - length(head) - length(note) - 80
-    if (mode != "hook") {
+    unread = "(" bad " more rows could not be read: see " agent "/MEMORY-INDEX.md)"
+    room = budget - length(head) - length(note) - length(unread) - length(agent) - 80
+    if (mode == "all") {
       print head
       for (i = 1; i <= n; i++) print full[i]
+      if (bad) print unread
       exit
     }
     names = !pack(full)
     if (names) pack(short)
-    last = where[n] < parts ? where[n] : parts
+    for (i = 1; i <= n; i++) if (where[i] > parts) missing++
+    if (mode == "check") {
+      print "Memory index: " n " files, topics " (names ? "left out" : "included") ", " missing + 0 " files not listed, " bad + 0 " rows unreadable."
+      exit
+    }
+    last = n && where[n] < parts ? where[n] : (n ? parts : 1)
     if (part + 0 < 1 || part + 0 > last) exit
     print head " Part " part " of " last "."
     if (names && part == 1) print note
-    for (i = 1; i <= n; i++) {
-      if (where[i] == part) print (names ? short[i] : full[i])
-      if (where[i] > parts) missing++
-    }
+    for (i = 1; i <= n; i++) if (where[i] == part) print (names ? short[i] : full[i])
     if (missing && part == last) print "(" missing " more: read " agent "/MEMORY-INDEX.md)"
-  }' "$index" 2>/dev/null
+    if (bad && part == last) print unread
+  }' "$index")
+  failed=$?
+} 2>/dev/null
+[ "$failed" = 0 ] || nothing "$agent/MEMORY-INDEX.md could not be read. $look"
+[ -n "$out" ] || nothing "$agent/MEMORY-INDEX.md has no entries. If there are memory files: $look"
+printf '%s\n' "$out"
 exit 0

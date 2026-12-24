@@ -12,13 +12,13 @@ After upgrading this plugin, start a new agent session so the new registrations 
 
 ## Compact Memory Index (SessionStart Hook)
 
-`hooks/memory-index.sh` turns `[agent_folder]/MEMORY-INDEX.md` into one line per memory file: its name and first three topics. Rows that are not `active` or `needs-review` are left out. It reads the index at run time, so there is no second copy to keep in sync.
+`hooks/memory-index.sh` turns `[agent_folder]/MEMORY-INDEX.md` into one line per memory file: its name and first three topics. Rows marked `deprecated`, `archived` or `superseded` are left out; a row with an empty or unknown status stays in. Columns are found by the header row. Topics are cut at 200 bytes per file, and rows that cannot be read are counted in the last line. It reads the index at run time, so there is no second copy to keep in sync, but a session keeps the list it was sent.
 
-**Claude Code** runs it as three SessionStart entries (`hook 1` to `hook 3`), because output over 10,000 characters per entry is replaced by a short preview. The matcher is `startup|clear|compact`; a resumed session still has the first copy. When three parts cannot hold the topics, they carry file names only, which `/doctor` reports.
+**Claude Code** runs it as three SessionStart entries (`hook 1` to `hook 3`), because output over 10,000 characters per entry is replaced by a short preview. The matcher is `startup|clear|compact`; a resumed or forked session still has the first copy, and one that started without it gets it from `all`. When three parts cannot hold the topics, they carry file names only, which `/doctor` reports.
 
 **Codex and Gemini** get no hook entry: Codex shortens hook output at about 2,500 tokens by default, and no limit is documented for Gemini. The agent runs `memory-index.sh all` at startup instead.
 
-It prints nothing in a headless run (`ONEBRAIN_HEADLESS=1`), with `ONEBRAIN_HOOK_BYPASS=1`, outside a vault, or without an index.
+The hook form prints nothing in a headless run (`ONEBRAIN_HEADLESS=1`), with `ONEBRAIN_HOOK_BYPASS=1`, or outside a vault. When memory files exist but there is no readable index, it says so in one line and points to the folder. `all`, and `check` for `/doctor`, ignore both variables and always say why there is no list.
 
 ## Vault-read Ledger Gate (PreToolUse Hook)
 

@@ -5,28 +5,34 @@ import os
 import pathlib
 import subprocess
 import tempfile
+import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / ".claude/plugins/onebrain/hooks/memory-index.sh"
 HOOK_LIMIT = 10_000  # Claude Code replaces longer hook output with a preview.
+HEADER = "| File | Topics | Type | Status | Description |\n"
+NO_LIST = "No compact memory index: "
+AWK = os.environ.get("TEST_AWK")  # directory whose `awk` is used instead of the system one
 
 
 def row(name, topics, status="active", description="What it says"):
     return f"| [[{name}]] | {topics} | dev | {status} | {description} |\n"
 
 
-def vault(root, rows, config="folders:\n  agent: 05-agent\n", agent="05-agent", newline="\n"):
+def vault(root, rows, config="folders:\n  agent: 05-agent\n", agent="05-agent", newline="\n", header=HEADER):
     root = pathlib.Path(root)
     if config is not None:
         (root / "onebrain.yml").write_text(config, encoding="utf-8")
     (root / agent).mkdir(parents=True, exist_ok=True)
-    text = "---\ntags: [agent-index]\n---\n\n| File | Topics | Type | Status | Description |\n|---|---|---|---|---|\n" + rows
+    text = "---\ntags: [agent-index]\n---\n\n" + header + "|---|---|---|---|---|\n" + rows
     (root / agent / "MEMORY-INDEX.md").write_bytes(text.replace("\n", newline).encode("utf-8"))
     return root
 
 
 def run(root, *args, **env):
     clean = {k: v for k, v in os.environ.items() if not k.startswith(("ONEBRAIN", "CLAUDE"))}
+    if AWK:
+        clean["PATH"] = AWK + os.pathsep + clean["PATH"]
     done = subprocess.run(["bash", str(SCRIPT), *args], cwd=root, env={**clean, **env},
                           stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", timeout=20)
     assert done.returncode == 0 and not done.stderr, (args, done)
@@ -34,6 +40,7 @@ def run(root, *args, **env):
 
 
 def rows_of(text):
+    assert text.startswith("OneBrain memory index, compact:"), text
     return [l for l in text.splitlines()[1:] if not l.startswith(("Topics are left out", "("))]
 
 
@@ -57,24 +64,100 @@ with tempfile.TemporaryDirectory() as d:
     assert rows_of(run(root, "all")) == ["one: a"]
     assert "my agent/memory/" in run(root, "all")
 
-for rows, config in (("", "folders:\n"), (row("one", "a"), None)):
+# The folder is read from every form of the config that YAML allows here.
+for config, agent in (
+    ("folders:\n  agent: # default\n", "05-agent"),
+    ('folders:\n  agent: "my #1 agent"   \n', "my #1 agent"),
+    ("\ufefffolders:  # where things live\n  agent: 'brain'   # moved\n", "brain"),
+    ("folders: {inbox: in, agent: brain, logs: out}\n", "brain"),
+    ('folders: { agent: "my, agent" }\n', "my, agent"),
+    ("folders:\n  agent: brain/\n", "brain"),
+    ("other:\n  agent: no\n", "05-agent"),
+):
+    with tempfile.TemporaryDirectory() as d:
+        assert rows_of(run(vault(d, row("one", "a"), config, agent), "all")) == ["one: a"], config
+
+# No list is never silent for an agent. The hook speaks up only when memory files exist.
+for rows, config, why in (("", "folders:\n", "has no entries"), (row("one", "a"), None, "no onebrain.yml")):
     with tempfile.TemporaryDirectory() as d:
         root = vault(d, rows, config)
-        assert run(root, "all") == run(root, "hook", "1") == ""
+        for form in ("all", "check"):
+            assert run(root, form).startswith(NO_LIST) and why in run(root, form), run(root, form)
+        assert run(root, "hook", "1") == ""
+with tempfile.TemporaryDirectory() as d:
+    root = vault(d, row("one", "a"))
+    index = root / "05-agent/MEMORY-INDEX.md"
+    broken = root / "bin"
+    broken.mkdir()
+    (broken / "awk").write_text("#!/bin/sh\nexit 2\n")
+    (broken / "awk").chmod(0o755)
+    path = str(broken) + os.pathsep + os.environ["PATH"]
+    assert "could not be read. " in run(root, "all", PATH=path)
+    assert run(root, "hook", "1", PATH=path) == ""
+    (root / "05-agent/memory").mkdir()
+    (root / "05-agent/memory/one.md").write_text("x")
+    assert "could not be read. " in run(root, "hook", "1", PATH=path)
+    index.unlink()
+    for args in (("all",), ("hook", "1")):
+        text = run(root, *args)
+        assert text.startswith(NO_LIST) and "does not exist. " in text and "list 05-agent/memory/" in text, text
+    assert run(root, "hook", "2") == run(root, "hook", "1", ONEBRAIN_HEADLESS="1") == ""
+    (root / "05-agent/memory/one.md").unlink()
+    assert run(root, "hook", "1") == ""
+
+# A row is listed, left out because it is retired, or counted as unreadable.
+with tempfile.TemporaryDirectory() as d:
+    root = vault(d, row("no-status", "a", "") + row("odd-status", "a", "Draft") + row("alias|shown", "a, b")
+                 + "  " + row("indented", "a") + row("raw-pipe", "a | b") + row("raw-pipe-old", "a | b", "deprecated")
+                 + row("heading#part", "a") + row("bracketed", "[a, b]") + row("control", "a\x1b[31m\x07b")
+                 + row("archived", "a", "Archived") + row("gone", "a", "superseded")
+                 + "| no-link | a | dev | active | x |\n" + row("", "a") + "\n| [not a row]\n")
+    text = run(root, "all")
+    assert rows_of(text) == ["no-status: a", "odd-status: a", "alias: a, b", "indented: a", "raw-pipe: a", "heading: a",
+                             "bracketed: a, b", "control: a [31m b"], text
+    assert text.endswith("(2 more rows could not be read: see 05-agent/MEMORY-INDEX.md)\n"), text
+    assert run(root, "hook", "1").endswith("(2 more rows could not be read: see 05-agent/MEMORY-INDEX.md)\n")
+    assert "2 rows unreadable" in run(root, "check")
+    assert "8 files, topics included" in run(root, "check", ONEBRAIN_HEADLESS="1", ONEBRAIN_HOOK_BYPASS="1")
+
+with tempfile.TemporaryDirectory() as d:
+    root = vault(d, "| active | [[one]] | a, b |\n| deprecated | [[two]] | c |\n", header="| Status | File | Topics |\n")
+    assert rows_of(run(root, "all")) == ["one: a, b"]
+
+# One long row neither breaks the limit nor takes long, and no character is cut in half.
+with tempfile.TemporaryDirectory() as d:
+    root = vault(d, row("ascii", "x" * 12_000) + row("thai", "ก" * 5_000) + row("spaces", "a" + " " * 30_000 + "b")
+                 + row("n" * 300, "a") + row("last", "z"))
+    start = time.monotonic()
+    text = run(root, "hook", "1")
+    assert time.monotonic() - start < 2
+    assert rows_of(text) == ["ascii: " + "x" * 200 + "...", "thai: " + "ก" * 66 + "...", "spaces: a b", "last: z"], text
+    assert "(1 more rows could not be read" in text
+
+# A nested vault: the agent's working directory decides for `all`, the session's project for the hook.
+with tempfile.TemporaryDirectory() as d:
+    outer = vault(d, row("outer", "a"))
+    (outer / "inner").mkdir()
+    inner = vault(outer / "inner", row("inner", "a"))
+    assert rows_of(run(inner, "all", CLAUDE_PROJECT_DIR=str(outer))) == ["inner: a"]
+    assert rows_of(run(inner, "hook", "1", CLAUDE_PROJECT_DIR=str(outer))) == ["outer: a"]
 
 # (rows, topics kept, every row delivered)
 for count, topics, complete in ((273, True, True), (330, True, True), (700, False, True), (2000, False, False)):
     with tempfile.TemporaryDirectory() as d:
         root = vault(d, "".join(row(f"memory-file-name-number-{i:04d}", "ปฏิทิน, topic two, topic three, four") for i in range(count)))
         parts = [run(root, "hook", str(p)) for p in (1, 2, 3)]
-        assert all(len(p) < HOOK_LIMIT for p in parts), [len(p) for p in parts]
+        assert all(len(p.encode("utf-8")) < HOOK_LIMIT for p in parts), [len(p) for p in parts]
         got = [r for p in parts if p for r in rows_of(p)]
-        assert len(got) == len(set(got))
-        assert (": ปฏิทิน" in got[0]) == topics, (count, got[0])
+        names = [f"memory-file-name-number-{i:04d}" for i in range(count)]
+        want = [n + ": ปฏิทิน, topic two, topic three" for n in names]
+        assert got == (want if topics else names)[:len(got)], count
+        assert run(root, "hook", "4") == ""
         assert ("Topics are left out" in parts[0]) != topics
         assert (len(got) == count) == complete, (count, len(got))
         if not complete:
             assert f"({count - len(got)} more: read 05-agent/MEMORY-INDEX.md)" in parts[2]
-        assert len(rows_of(run(root, "all"))) == count
+        assert rows_of(run(root, "all")) == want
+        assert f"{count} files, topics {'included' if topics else 'left out'}, {count - len(got)} files not listed" in run(root, "check")
 
 print("compact memory index ok")
