@@ -23,7 +23,7 @@ Distinct from existing skills:
 ## Sources searched (in order of relevance)
 
 1. `[agent_folder]/MEMORY.md` — always-loaded persona/active-projects
-2. `[agent_folder]/memory/*.md` — match via MEMORY-INDEX topics
+2. `[agent_folder]/memory/*.md` — pick by meaning from the compact memory index
 3. `[logs_folder]/session/**/*-session-*.md` — past session logs
 4. `[projects_folder]/**/*.md` — project notes including embedded specs/plans/design docs
 5. Project tracker decisions log tables (project MOCs under `[projects_folder]/`)

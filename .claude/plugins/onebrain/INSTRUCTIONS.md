@@ -213,8 +213,8 @@ Ddd · DD Mon YYYY · HH:MM
 On weekends: lighter, less task-focused tone. **No-repeat rule:** don't ask about facts already in context.
 
 **Step 3 — After greeting (run all in parallel):**
-- Read `[agent_folder]/MEMORY-INDEX.md` → load memory file index for lazy-loading
-- Load `memory/` files only when the user's first message matches their MEMORY-INDEX.md Topics keywords (`status: active` or `needs-review` only). Do not eagerly load every active project; a generic greeting must not pull project memory into context.
+- **Memory index:** Claude Code injects a compact one at session start ("OneBrain memory index, compact": file names with their first topics). If it is not in context, or a part of it is missing, run `bash .claude/plugins/onebrain/hooks/memory-index.sh all` from the vault root. If that prints no list, read `[agent_folder]/MEMORY-INDEX.md` or list `[agent_folder]/memory/` (skip files whose `status` is deprecated, archived or superseded); never take a missing list to mean there is no memory.
+- Open a `memory/` file only when its subject matters for the user's first message. A generic greeting must not pull memory into context.
 - Glob `[inbox_folder]/*.md` → count files as `inbox_count`
 - Run `{exact executable} task list --due-by today --limit 5 --json` from the vault root → `data.tasks` (`{file, line, text, due, done}`, open tasks only). Group overdue first, then due today. `data.total` is the full count for the `+N more` line.
 - With an authoritative `session_token`, run `{exact executable} checkpoint orphans "[logs_folder]" "[session_token]" --json` from the vault root → `orphan_count`.
@@ -253,9 +253,8 @@ Then append a hint line, adapted to the user's language. Example:
 
 ### Per-Turn Relevance Check
 
-After startup, check each new user message against MEMORY-INDEX.md topics (case-insensitive whole-word match).
-If a new match is found that hasn't been loaded yet, load the file before responding.
-No extra file reads required — MEMORY-INDEX.md is already in context.
+Before you act on each new user message, check it against the compact memory index. If the index or a part of it is not in context, as in a resumed older session, get it as in Step 3, once per session (in a headless run, only if the task needs memory). Go by meaning, in any language, not by exact words. The index is not sent again after a change, so remember which memory files this session added or retired.
+Read each `[agent_folder]/memory/` file that matters for the task and is not loaded yet, usually no more than 3, then respond. Most short replies need none.
 
 When a file is lazy-loaded mid-session, wrap content in fence:
 
@@ -271,7 +270,7 @@ Note inline: `[Loading memory: filename]`
 When the user asks you to recall something (a decision, preference, fact, or past discussion), search the memory layers in order of permanence:
 
 1. **`[agent_folder]/MEMORY.md`** : already in context; check here first
-2. **`[agent_folder]/memory/`** : MEMORY-INDEX.md is already in context — match query keywords against its Topics column to identify relevant files, then read those files. If no topic match, run the search cascade (search tools first, per `skills/startup/SEARCH.md`); grep memory/ only per the cascade's fallback triggers.
+2. **`[agent_folder]/memory/`** : pick relevant files from the compact memory index, then read them. If the index is not in context, as in a headless run, get it as in Step 3. For the one-line description of each file, Grep `MEMORY-INDEX.md`. If nothing fits, run the search cascade (search tools first, per `skills/startup/SEARCH.md`); grep memory/ only per the cascade's fallback triggers.
 3. **`[logs_folder]/session/`** : search session logs for past decisions and discussions via the cascade; grep `[logs_folder]/session/**/*-session-*.md` only as its fallback
 
 Stop as soon as you find a confident answer. If the answer spans multiple layers, synthesize across them.

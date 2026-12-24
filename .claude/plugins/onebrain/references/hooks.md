@@ -10,6 +10,16 @@ All three supported harnesses route lifecycle events through the same `onebrain 
 
 After upgrading this plugin, start a new agent session so the new registrations are loaded. The old `codex-hook` alias is intentionally absent.
 
+## Compact Memory Index (SessionStart Hook)
+
+`hooks/memory-index.sh` turns `[agent_folder]/MEMORY-INDEX.md` into one line per memory file: its name and first three topics. Rows marked `deprecated`, `archived` or `superseded` are left out; a row with an empty or unknown status stays in. Columns are found by the header row. Topics are cut at 200 bytes per file, and rows that cannot be read are counted in the last line. It reads the index at run time, so there is no second copy to keep in sync, but a session keeps the list it was sent.
+
+**Claude Code** runs it as three SessionStart entries (`hook 1` to `hook 3`), because output over 10,000 characters per entry is replaced by a short preview. The matcher is `startup|clear|compact`; a resumed or forked session still has the first copy, and one that started without it gets it from `all`. When three parts cannot hold the topics, they carry file names only, which `/doctor` reports.
+
+**Codex and Gemini** get no hook entry: Codex shortens hook output at about 2,500 tokens by default, and no limit is documented for Gemini. The agent runs `memory-index.sh all` at startup instead.
+
+The hook form prints nothing in a headless run (`ONEBRAIN_HEADLESS=1`), with `ONEBRAIN_HOOK_BYPASS=1`, or outside a vault. When memory files exist but there is no readable index, it says so in one line and points to the folder; a vault without memory yet gets one line that says that. A second table in the file is ignored unless its header has File and Status. `all`, and `check` for `/doctor`, ignore both variables and always say why there is no list.
+
 ## Vault-read Ledger Gate (PreToolUse Hook)
 
 The plugin statically registers a PreToolUse hook (`hooks/hooks.json`, matcher `Read`, script `hooks/read-hook.sh`, 5s timeout) that gates repeat `Read` calls on vault `.md` files already delivered unchanged this session — the token-optimization "already-sent ledger" (CLI v3.4.10+, design §5b). It calls `onebrain token check <path>` and translates the CLI's exit-code protocol straight through: exit 0 = allow (first-time read, or the doc changed since it was last sent) — the Read proceeds untouched; exit 2 = deny — stdout carries a reference envelope (`{doc_path, hash, sent_earlier: true, bytes_saved, rematerialize: "onebrain search get <path> --force"}`) that the hook surfaces as the block reason. When a Read is denied this way, use the `--force` re-materialize command from the envelope instead of retrying the same Read — the content was already delivered this session and is unchanged.
@@ -20,7 +30,7 @@ This hook is separate from the shared lifecycle registrations described above: e
 
 **Three ways it stays harmless:**
 1. **Off by default** — `read_hook: off` (or absent) means the script short-circuits to an instant allow with no `onebrain` subprocess.
-2. **`ONEBRAIN_HOOK_BYPASS=1`** — set this env var to skip the hook entirely for the session, regardless of onebrain.yml. (This variable disables BOTH PreToolUse hooks — this Ledger Gate and the Search Cascade Grep Gate below.)
+2. **`ONEBRAIN_HOOK_BYPASS=1`** — set this env var to skip the hook entirely for the session, regardless of onebrain.yml. (This variable disables both PreToolUse hooks — this Ledger Gate and the Search Cascade Grep Gate below — and the compact memory index.)
 3. **Fail-open** — a missing or too-old `onebrain` CLI, a missing `jq`, a non-`.md` path, malformed hook input, the 5s hook timeout, or any exit code other than 0/2 all resolve to "allow, do nothing." The hook only ever blocks on a genuine repeat-send verdict from the CLI — never on its own trouble.
 
 ## Search Cascade Grep Gate (PreToolUse Hook)

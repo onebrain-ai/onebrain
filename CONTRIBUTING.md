@@ -162,7 +162,7 @@ schedulable: false
 
 Scheduled skills run via `onebrain skill run --vault {VAULT} --skill {SKILL} --harness {HARNESS}`. The session has:
 
-- `onebrain.yml`, `MEMORY.md` and the SessionStart metadata. The rest of startup is skipped, so read `MEMORY-INDEX.md` yourself if the skill needs it
+- `onebrain.yml`, `MEMORY.md` and the SessionStart metadata. The rest of startup is skipped, so run `bash .claude/plugins/onebrain/hooks/memory-index.sh all`, or read `MEMORY-INDEX.md`, if the skill needs it
 - Tool access per `settings.json` `permissions.allow`
 - No prior conversation history
 - No interactive user input
@@ -248,7 +248,7 @@ Agents are stateless — they receive all context in the prompt payload and do n
 
 Hooks run shell commands automatically when the harness performs certain actions. For Claude Code, hook configuration lives in the vault's `.claude/settings.json`; shell scripts (for PostToolUse hooks) go in `.claude/plugins/onebrain/hooks/`. For Gemini CLI, hooks live declaratively in `.gemini/settings.json` (under the `hooks` key).
 
-OneBrain registers the same `onebrain hook` lifecycle command across every harness: Codex (`SessionStart`, `PostToolUse`, `Stop`), Claude (`SessionStart` alongside the version check, plus its independent PreToolUse hooks), and Gemini (`SessionStart`, `AfterTool`, `AfterAgent`). Every plugin-shipped registration — all of Codex's and Gemini's entries, plus Claude's `SessionStart` — wraps the command in a shell-level `|| echo` fail-open fallback. Claude's own `PostToolUse` and `Stop` entries are CLI-registered directly into the vault's `.claude/settings.json` in exec form (`command:"onebrain", args:["hook"]`) and can't carry a shell `||`, so they're covered instead by the `check-cli-version.sh` SessionStart gate, which remains the user-facing messaging layer — Claude's wrapped `SessionStart` entry falls back to a bare `{}` rather than repeating the version-check message. The installed CLI selects session init, search reindex, checkpoint, or pending embedding from stdin `hook_event_name`; keep one Stop/AfterAgent entry so checkpoint work is not duplicated. Reference tables below list every event each harness supports — useful when adding new hooks or porting between harnesses.
+OneBrain registers the same `onebrain hook` lifecycle command across every harness: Codex (`SessionStart`, `PostToolUse`, `Stop`), Claude (`SessionStart` alongside the version check and the compact memory index, plus its independent PreToolUse hooks), and Gemini (`SessionStart`, `AfterTool`, `AfterAgent`). Every plugin-shipped registration — all of Codex's and Gemini's entries, plus Claude's `SessionStart` — wraps the command in a shell-level `|| echo` fail-open fallback. Claude's own `PostToolUse` and `Stop` entries are CLI-registered directly into the vault's `.claude/settings.json` in exec form (`command:"onebrain", args:["hook"]`) and can't carry a shell `||`, so they're covered instead by the `check-cli-version.sh` SessionStart gate, which remains the user-facing messaging layer — Claude's wrapped `SessionStart` entry falls back to a bare `{}` rather than repeating the version-check message. The installed CLI selects session init, search reindex, checkpoint, or pending embedding from stdin `hook_event_name`; keep one Stop/AfterAgent entry so checkpoint work is not duplicated. Reference tables below list every event each harness supports — useful when adding new hooks or porting between harnesses.
 
 **Claude Code hook events:**
 
@@ -350,7 +350,7 @@ If any condition fails → write to `memory/` with `type: behavioral` instead.
 Skills that surface past information must search memory layers in this priority order — stop as soon as a confident answer is found:
 
 1. `[agent_folder]/MEMORY.md` — always in context; check here first
-2. `[agent_folder]/memory/` — match query keywords against MEMORY-INDEX.md Topics column to find relevant files, then read them; fall back to direct grep if no topic match
+2. `[agent_folder]/memory/` — pick relevant files by meaning from the compact memory index (`bash .claude/plugins/onebrain/hooks/memory-index.sh all` prints it), then read them; fall back to the search cascade if nothing fits
 3. `[logs_folder]/` — grep session logs for past decisions and discussions
 
 ### MEMORY-INDEX.md Sync Rules
