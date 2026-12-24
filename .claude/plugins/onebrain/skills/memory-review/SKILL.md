@@ -10,7 +10,7 @@ Interactive review session for pruning and updating memory entries.
 
 ## Data Source
 
-Read the entry list from MEMORY-INDEX.md (already in context after session startup). Before
+Read the entry list from `[agent_folder]/MEMORY-INDEX.md`; the compact index in context has no status or type. Before
 displaying the first entry, read the frontmatter of every `active` and `needs-review`
 file in memory/ to fetch `conf` and `verified` — these fields are not in MEMORY-INDEX.md.
 Only read the full file body when user picks `update` and needs to modify content.

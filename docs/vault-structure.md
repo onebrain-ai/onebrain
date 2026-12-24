@@ -23,7 +23,7 @@ onebrain/
 ├── 04-resources/      External info — research output, summaries, reference
 ├── 05-agent/          AI-specific context and memory
 │   ├── MEMORY.md      Identity + Active Projects + Critical Behaviors
-│   ├── MEMORY-INDEX.md  Registry of all memory files — loaded every session, enables lazy-loading
+│   ├── MEMORY-INDEX.md  Registry of all memory files — every session loads a compact form
 │   └── memory/        All memory files — behavioral patterns, domain context, project facts
 ├── 06-archive/        Completed projects and archived areas
 ├── 07-logs/           Logs split by type (session/, checkpoint/, pause/, update/, log/, scheduler/)
@@ -63,7 +63,7 @@ Examples: `research/Zettelkasten Method.md`, `code-snippets/Go HTTP Middleware.m
 **`05-agent/`** — Your agent's portable mind
 Everything the AI knows about you. Copy this folder to move your agent to a new vault.
 - `MEMORY.md` — Identity + Active Projects + Critical Behaviors — loaded every session
-- `MEMORY-INDEX.md` — Registry of all memory files — loaded every session, enables lazy-loading of `memory/` files
+- `MEMORY-INDEX.md` — Registry of all memory files — every session loads a compact form and opens `memory/` files on demand
 - `memory/` — All memory files — behavioral patterns, domain context, project facts
 
 **`06-archive/`** — Completed projects and retired areas

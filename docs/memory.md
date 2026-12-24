@@ -26,7 +26,7 @@ OneBrain uses a four-tier memory system — knowledge sinks downward as it gets 
 |------|----------|---------------|-------------|
 | **Working** | `00-inbox/` + current session | Raw captures, active conversation | `/consolidate`, `/wrapup` |
 | **Episodic** | `07-logs/session/YYYY/MM/` | Session summaries, decisions, action items | `/wrapup`, auto-checkpoint |
-| **Semantic** (always-loaded) | `05-agent/MEMORY.md` + `05-agent/MEMORY-INDEX.md` | Identity + Active Projects + Critical Behaviors + memory file registry | `/learn`, `/onboarding` |
+| **Semantic** (always-loaded) | `05-agent/MEMORY.md` + a compact form of `05-agent/MEMORY-INDEX.md` | Identity + Active Projects + Critical Behaviors + memory file registry | `/learn`, `/onboarding` |
 | **Semantic** (lazy-loaded) | `05-agent/memory/` | Behavioral patterns, domain facts — loaded on demand via MEMORY-INDEX.md | `/learn`, `/recap`, `/memory-review` |
 | **Knowledge** | `03-knowledge/` | Permanent synthesized notes | `/distill` |
 | **Archive** *(dormant)* | `06-archive/` | Completed projects and areas — set aside, never deleted | manual · recall on demand |
@@ -42,7 +42,7 @@ Each tier has specific skills responsible for writing to it. Knowledge moves dow
 | Always-loaded — Identity | `05-agent/MEMORY.md` | `/onboarding` (one-time), manual edits |
 | Always-loaded — Active Projects | `05-agent/MEMORY.md` | `/learn` (project lifecycle events), manual edits |
 | Always-loaded — Critical Behaviors | `05-agent/MEMORY.md` | `/learn` only (user explicitly teaches behavior; must meet all 3 threshold conditions) |
-| Always-loaded — Memory registry | `05-agent/MEMORY-INDEX.md` | Any skill writing to `memory/` (`/learn`, `/recap`, `/memory-review`) |
+| Memory registry (loaded in compact form) | `05-agent/MEMORY-INDEX.md` | Any skill writing to `memory/` (`/learn`, `/recap`, `/memory-review`) |
 
 **Promotion pipeline:**
 session → session log (`/wrapup`) → `memory/` files (`/recap`) → `MEMORY.md` Critical Behaviors (`/learn`)
@@ -52,7 +52,7 @@ session → session log (`/wrapup`) → `memory/` files (`/recap`) → `MEMORY.m
 - `/learn` writes to `memory/` immediately; only skill that writes to MEMORY.md Critical Behaviors
 - `/recap` batch-promotes from session logs → `memory/` only — does NOT write to MEMORY.md
 - Only behaviors applying every session with high-impact failure if missed → MEMORY.md Critical Behaviors
-- `MEMORY-INDEX.md` is loaded every session alongside `MEMORY.md` — it is the registry that enables lazy-loading of `memory/` files; updated automatically by any skill that writes to `memory/`
+- `MEMORY-INDEX.md` is the registry of `memory/` files. Every session gets a compact form (file names and first three topics) and opens the files that matter; updated automatically by any skill that writes to `memory/`
 
 Memory entries carry confidence scores — every promoted insight carries `conf: high|medium|low` and `verified: YYYY-MM-DD` frontmatter fields, so knowledge grows more reliable as it gets re-verified. `/doctor` audits stale scores and `/doctor --fix` auto-repairs confidence fields and broken wikilinks.
 

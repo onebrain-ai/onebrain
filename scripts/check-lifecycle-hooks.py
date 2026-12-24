@@ -90,7 +90,19 @@ assert codex_manifest["hooks"]["PostToolUse"][0]["matcher"] == "Edit|Write|apply
 
 claude_manifest = json.loads(CLAUDE_HOOKS_PATH.read_text(encoding="utf-8"))
 claude_session_commands = commands_for(claude_manifest, "SessionStart")
-assert len(claude_session_commands) == 2, "Claude SessionStart must retain both lifecycle hooks"
+MEMORY_INDEX_COMMANDS = [
+    f'bash "${{CLAUDE_PLUGIN_ROOT}}/hooks/memory-index.sh" hook {part}' for part in (1, 2, 3)
+]
+assert len(claude_session_commands) == 5, "Claude SessionStart must retain both lifecycle hooks and the index parts"
+index_groups = [
+    group
+    for group in claude_manifest["hooks"]["SessionStart"]
+    if any("memory-index.sh" in hook["command"] for hook in group["hooks"])
+]
+assert [group.get("matcher") for group in index_groups] == ["startup|clear|compact"], (
+    "The memory index must skip resume, which replays the first copy"
+)
+assert [hook["command"] for hook in index_groups[0]["hooks"]] == MEMORY_INDEX_COMMANDS
 assert any(
     command["command"] == "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/check-cli-version.sh\""
     for command in claude_session_commands

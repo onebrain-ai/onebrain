@@ -7,6 +7,7 @@ Used by `/doctor` Step 2 (Vault Checks) and Step 4 (`--fix` flag).
 | MEMORY-INDEX.md missing | AskUserQuestion: "MEMORY-INDEX.md not found — create an empty one?" `yes / no` |
 | Files in memory/ not in MEMORY-INDEX.md | Read frontmatter; skip `status: deprecated`; list remaining as orphans |
 | Rows in MEMORY-INDEX.md pointing to missing files | List dead links |
+| Compact index too long: `bash .claude/plugins/onebrain/hooks/memory-index.sh hook 1` prints "Topics are left out" | Warn: sessions get file names without topics; suggest `/memory-review` to merge or archive entries |
 | Files with `verified` > 90 days | Check active/needs-review only (skip deprecated); auto-set `status: needs-review` in file and MEMORY-INDEX.md |
 | Critical Behaviors section > 15 items | Warn: suggest moving excess to memory/ |
 | MEMORY.md `## Identity & Personality` uses old 6-field labels (`**Agent name:**`, `**User name:**`) | Warn: "MEMORY.md Identity block uses pre-v1.10.1 format — run /doctor --fix or /update to migrate" |

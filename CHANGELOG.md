@@ -1,5 +1,5 @@
 ---
-latest_version: 3.4.19
+latest_version: 3.4.20
 released: 2026-12-24
 ---
 
@@ -10,6 +10,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 > **Versioning:** Plugin version is tracked in `plugin.json`. Bump when ANY harness config changes — skills, agents, hooks, INSTRUCTIONS, Gemini settings, slash commands, etc.
 > For CLI binary changes, see the [`onebrain-ai/onebrain-cli`](https://github.com/onebrain-ai/onebrain-cli/blob/main/CHANGELOG.md) repository.
+
+## v3.4.20 — 2026-12-24 — Every session gets a compact memory index
+
+- Claude Code sessions now receive the names and first three topics of all memory files at session start, from a new SessionStart hook. Before, the agent had to open `MEMORY-INDEX.md` itself and often did not.
+- The compact index replaces loading the whole of `MEMORY-INDEX.md`. In a vault with 273 memory files it takes about 7,000 tokens instead of 27,700. A session that used to skip the index now uses those 7,000 tokens.
+- The agent picks memory files by meaning instead of exact topic words, which did not work for languages written without spaces, such as Thai.
+- Codex and Gemini get the same list by running `hooks/memory-index.sh all` at startup.
+- `/doctor` warns when the index is too long to include topics.
 
 ## v3.4.19 — 2026-12-24 — Scheduled weekly and recap finish on their own
 
