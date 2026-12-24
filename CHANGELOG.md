@@ -1,5 +1,5 @@
 ---
-latest_version: 3.4.18
+latest_version: 3.4.19
 released: 2026-12-24
 ---
 
@@ -10,6 +10,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 > **Versioning:** Plugin version is tracked in `plugin.json`. Bump when ANY harness config changes — skills, agents, hooks, INSTRUCTIONS, Gemini settings, slash commands, etc.
 > For CLI binary changes, see the [`onebrain-ai/onebrain-cli`](https://github.com/onebrain-ai/onebrain-cli/blob/main/CHANGELOG.md) repository.
+
+## v3.4.19 — 2026-12-24 — Scheduled weekly and recap finish on their own
+
+- `/weekly` and `/recap` no longer ask questions in a headless run. On Codex they stopped at the first question and saved nothing.
+- A headless `/weekly` writes the review with wins and open threads, suggests intentions, and creates no tasks or memories.
+- A headless `/recap` waits below the session threshold. It lists conflicts and possible merges in its log instead of deciding. The session logs behind a conflict get a `recap_deferred:` label, do not count toward the threshold, and are listed on every run until a live `/recap` settles them.
+- `/recap` saves insights before it marks session logs, skips insights that memory already holds, and updates `stats.last_recap` only when it marked a log.
 
 ## v3.4.18 — 2026-12-24 — Scheduled runs finish on their own and report failures
 
